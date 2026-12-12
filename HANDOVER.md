@@ -26,19 +26,27 @@ doc owned by Ryan). It defines the gates below. This file summarizes it.
 | 0. Decisions | Settle the open questions | Done, see Decisions |
 | 1. Template | Invoice design as a PDF | Done. Ryan approved the look |
 | 2. Risk check | Bare app: pick folder, save a sample PDF, write the ledger, install on Windows | Built. Passes on GitHub's Windows machine. **Not yet installed on Anna's PC** |
-| 3. Create flow | Clients, invoice form, saved line items, invoice templates, numbering, totals, preview, finalize to PDF | Not started. Waiting on Ryan's go |
+| 3. Create flow | Clients, invoice form, saved line items, invoice templates, numbering, totals, preview, finalize to PDF | Built Dec 12. Exit test passes here and on GitHub's Windows machine. Not yet seen by Anna |
 | 4. Tracker, reports and ledger | Statuses, mark sent and paid, void, dashboard, monthly and by-client reports, ledger kept current, backups | Not started |
 | 5. Pilot | Anna creates one real invoice herself | Not started |
 | 6. Go live | A full month through the app, then a retro | Not started |
 
-**What exists today (version 0.2.0).**
+**What exists today (version 0.3.0).**
 
-- The invoice template and the code that turns invoice details into a PDF.
-- Invoice math in whole cents, due dates, invoice numbering, safe file names.
-  20 automated tests, all passing.
-- A test build of the app with two buttons: choose the CMT Invoices folder,
-  and create a test invoice. It saves a sample PDF and writes
-  `Invoice Ledger.xlsx`. It does not create real invoices yet.
+- First-run setup that picks the CMT Invoices folder.
+- Settings: business name, address lines, how to pay, closing line, default
+  terms.
+- Clients, saved line items, and invoice templates.
+- The invoice editor with a live preview, drafts, and "Finalize and save
+  PDF", which assigns the next number, saves the PDF and locks the invoice.
+- A finalized invoice can be opened, shown in its folder, or duplicated as a
+  new draft. It cannot be edited.
+- The data file with a backup copy before every save (newest 20 kept), and
+  the ledger spreadsheet rewritten after every change.
+- 33 automated tests on the rules (money, dates, numbering, file names,
+  every data change), all passing.
+- Not built yet: marking invoices sent or paid, voiding, the dashboard and
+  reports (all Gate 4).
 - A GitHub build (`.github/workflows/build-windows.yml`) that runs on every
   push to `main` on a real Windows machine: runs the tests, opens the app and
   clicks through it, builds the installer, installs it, and clicks through
@@ -107,13 +115,11 @@ folder.
    check in Part 3. Report back: do all three checks say OK, does the PDF look
    like the sample, and does the ledger open in Google Sheets from Drive.
    This closes Gate 2.
-3. **Ryan: say go for Gate 3.** It does not depend on step 2 finishing, since
-   everything Windows-specific already passes on GitHub's Windows machine.
-4. **Build Gate 3.** Clients, the invoice form, saved line items, invoice
-   templates, numbering, totals, live preview, finalize to PDF, and the data
-   file with automatic backups. Exit test: three test invoices, totals match
-   a hand calculation, numbers are sequential, data survives closing and
-   reopening, automated tests pass.
+3. **Done Dec 12: Gate 3 built.** The exit test runs on every build: three
+   invoices, totals matching a hand calculation, sequential numbers, data
+   surviving a close and reopen.
+4. **Ryan: look over the Gate 3 screens** and say what should change before
+   more is built on top.
 5. **Build Gate 4.** Tracker with statuses (Draft, Finalized, Sent, Paid,
    Overdue, Void), mark sent and paid, void, the dashboard and the reports
    screen, ledger rewritten on every change with a monthly summary tab, and
@@ -161,27 +167,31 @@ would not match the project and would be lost at the next update.
 Installing a newer version over an older one is safe. Her data lives in the
 `CMT Invoices` folder, not in the app.
 
-**The Gate 2 check (test build 0.2.0)**
+**The check on her PC (version 0.3.0)**
 
-1. In the app, click "Choose another place" and pick her Google Drive folder
-   (often `G:\My Drive`). The app creates `CMT Invoices` inside it. If
-   Drive is not set up yet, "Use my Documents folder" also works for the test.
-2. Click "Create test invoice". Three lines should say OK.
-3. Click "Open the folder". Open the PDF in `Invoices\<year>\`. It should
-   look like the preview, with a SAMPLE watermark.
-4. In a browser, go to Google Drive, find `CMT Invoices`, and open
-   `Invoice Ledger.xlsx` with Google Sheets. It should show one sample row.
-5. Tell Ryan what happened. A photo of the screen is enough.
+1. On the welcome screen click "Choose a place" and pick her Google Drive
+   folder (often `G:\My Drive`). The app creates `CMT Invoices` inside it.
+   If Drive is not set up yet, "Use my Documents folder" also works.
+2. Open Settings, fill in the business name and address lines, and save.
+3. Open Clients and add a test client.
+4. Open Invoices, click "New invoice", pick the client, add a line item, and
+   click "Finalize and save PDF", then "Yes, finalize".
+5. Click "Open PDF". It should match the preview.
+6. In a browser, go to Google Drive, find `CMT Invoices`, and open
+   `Invoice Ledger.xlsx` with Google Sheets. It should show that invoice.
+7. Tell Ryan what happened. A photo of the screen is enough.
+
+Test invoices use up real invoice numbers. For a clean start afterward,
+close the app and delete the `CMT Invoices` folder before real use.
 
 **If something goes wrong**
 
-- A line says "Failed" and mentions another program: the ledger is open
-  somewhere. Close it and click the button again.
+- A yellow message says the ledger is open in another program: the invoice
+  was still saved. Close the ledger and it catches up on the next change.
 - The preview on the right is blank: note it and tell Ryan. See the known
   caveat in Part 1.
 - Anything else: copy the exact message on screen and send it to Ryan.
 
-The files the test creates are samples and can be deleted afterward.
 
 ## Part 4. If you are changing the code
 
