@@ -7,10 +7,11 @@ in one folder. Plan and gates: "Invoicing App: MVP Plan".
 
 ## Status
 
-Gate 2 (risk check). The app is a bare shell that picks a data folder, saves a
-sample invoice PDF and writes the ledger spreadsheet. Every push to `main`
-builds and tests it on Windows and saves the installer (Actions tab, "Build
-Windows installer", artifact `CMT-Invoices-Setup`).
+Gate 3 (create flow). The app sets up its folder, keeps clients, saved line
+items and invoice templates, builds invoices with a live preview, and
+finalizes them to numbered PDFs. Every push to `main` builds and tests it on
+Windows and saves the installer (Actions tab, "Build Windows installer",
+artifact `CMT-Invoices-Setup`).
 
 ## What is here
 

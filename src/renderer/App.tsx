@@ -1,175 +1,145 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { AppState, CmtApi, SpikeResult } from "../shared/api.ts";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { AppState } from "../shared/api.ts";
+import type { Action, DataFile } from "../shared/model.ts";
+import { ClientsScreen } from "./Clients.tsx";
+import { InvoiceScreen } from "./InvoiceEditor.tsx";
+import { InvoicesScreen } from "./Invoices.tsx";
+import { SavedScreen } from "./Saved.tsx";
+import { SettingsScreen } from "./Settings.tsx";
+import type { AppContext, Notice, Screen } from "./ui.tsx";
 
-declare global {
-  interface Window {
-    cmt: CmtApi;
-  }
-}
+const NAV: { name: Screen["name"]; label: string }[] = [
+  { name: "invoices", label: "Invoices" },
+  { name: "clients", label: "Clients" },
+  { name: "saved", label: "Saved items" },
+  { name: "settings", label: "Settings" },
+];
+
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export function App() {
   const [state, setState] = useState<AppState | null>(null);
-  const [preview, setPreview] = useState<string>("");
-  const [result, setResult] = useState<SpikeResult | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [data, setData] = useState<DataFile | null>(null);
+  const [screen, setScreen] = useState<Screen>({ name: "invoices" });
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   useEffect(() => {
-    window.cmt.getState().then(setState).catch((e) => setError(String(e)));
-    window.cmt.previewSampleInvoice().then(setPreview).catch((e) => setError(String(e)));
+    window.cmt.getState().then(setState).catch((error) => setNotice({ kind: "error", text: message(error) }));
   }, []);
 
-  const run = async <T,>(action: () => Promise<T>, onDone: (value: T) => void) => {
-    setBusy(true);
-    setError(null);
+  // The data is loaded once a folder is known, and again if the folder changes.
+  useEffect(() => {
+    if (!state?.dataFolder) return;
+    window.cmt.getData().then(setData).catch((error) => setNotice({ kind: "error", text: message(error) }));
+  }, [state?.dataFolder]);
+
+  const run = useCallback(async <T,>(work: () => Promise<T>): Promise<T | null> => {
     try {
-      onDone(await action());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
+      return await work();
+    } catch (error) {
+      setNotice({ kind: "error", text: message(error) });
+      return null;
     }
-  };
-
-  const hasFolder = Boolean(state?.dataFolder);
-
-  return (
-    <div className="app">
-      <header className="topbar">
-        <div>
-          <h1>CMT Invoices</h1>
-          <p className="muted">Test build {state?.version ?? ""}. This version only checks that the basics work on this computer.</p>
-        </div>
-        <div className="muted small">{state?.platform ?? ""}</div>
-      </header>
-
-      <main className="columns">
-        <div className="steps">
-          <section className="card">
-            <div className="step-label">Step 1</div>
-            <h2>Choose where invoices are kept</h2>
-            <p>
-              Everything the app creates goes into one folder called CMT Invoices. Keeping it inside Google Drive or
-              OneDrive backs it up automatically.
-            </p>
-            <div className="folder" data-testid="folder-path">
-              {hasFolder ? state!.dataFolder : "No folder chosen yet"}
-            </div>
-            <div className="actions">
-              <button
-                className={hasFolder ? "secondary" : "primary"}
-                disabled={busy}
-                onClick={() => run(window.cmt.useDefaultFolder, setState)}
-              >
-                Use my Documents folder
-              </button>
-              <button className="secondary" disabled={busy} onClick={() => run(window.cmt.chooseFolder, setState)}>
-                Choose another place
-              </button>
-            </div>
-            {state && !hasFolder && <p className="muted small">Documents option: {state.defaultFolder}</p>}
-          </section>
-
-          <section className="card">
-            <div className="step-label">Step 2</div>
-            <h2>Create a test invoice</h2>
-            <p>Saves the sample invoice on the right as a PDF and writes the ledger spreadsheet. Nothing real is created.</p>
-            <div className="actions">
-              <button
-                className="primary"
-                disabled={busy || !hasFolder}
-                onClick={() => run(window.cmt.runSpike, setResult)}
-              >
-                {busy ? "Working..." : "Create test invoice"}
-              </button>
-              {hasFolder && (
-                <button className="secondary" disabled={busy} onClick={() => void window.cmt.openFolder()}>
-                  Open the folder
-                </button>
-              )}
-            </div>
-
-            {result && (
-              <div className={`result ${result.ok ? "ok" : "bad"}`} data-testid="result">
-                <div className="result-title">{result.ok ? "Everything worked" : "Something did not work"}</div>
-                <ul>
-                  {result.checks.map((check) => (
-                    <li key={check.label} className={check.ok ? "ok" : "bad"}>
-                      <span className="mark">{check.ok ? "OK" : "Failed"}</span>
-                      <span>
-                        <strong>{check.label}</strong>
-                        <span className="detail">{check.detail}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {error && <div className="result bad">{error}</div>}
-          </section>
-        </div>
-
-        <section className="card preview">
-          <div className="step-label">Preview</div>
-          <h2>Sample invoice</h2>
-          <InvoicePreview html={preview} />
-        </section>
-      </main>
-    </div>
-  );
-}
-
-// The invoice page is 8.5 inches wide. The preview shrinks the whole page to
-// fit the space available, so it always shows edge to edge like a sheet of paper.
-const PAGE_WIDTH = 864; // 8.5in sheet plus the gray border around it, in pixels
-
-function InvoicePreview({ html }: { html: string }) {
-  const frameRef = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: PAGE_WIDTH, height: 600 });
-  // On Windows the invoice frame has been seen to come up blank now and then.
-  // After each load the frame is checked, and reloaded if it is empty.
-  const [attempt, setAttempt] = useState(0);
-
-  useLayoutEffect(() => {
-    const element = frameRef.current;
-    if (!element) return;
-    const measure = () => setSize({ width: element.clientWidth, height: element.clientHeight });
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
   }, []);
 
-  useEffect(() => setAttempt(0), [html]);
+  const act = useCallback(
+    (action: Action, okText?: string) =>
+      run(async () => {
+        const result = await window.cmt.mutate(action);
+        setData(result.data);
+        setNotice(result.warning ? { kind: "warning", text: result.warning } : okText ? { kind: "ok", text: okText } : null);
+        return result;
+      }),
+    [run],
+  );
 
-  const checkLoaded = (frame: HTMLIFrameElement) => {
-    const loaded = Boolean(frame.contentDocument?.querySelector(".sheet"));
-    if (!loaded && attempt < 5) {
-      console.warn(`invoice preview came up blank, reloading (attempt ${attempt + 1})`);
-      window.setTimeout(() => setAttempt((n) => n + 1), 150);
-    }
-  };
+  const go = useCallback((next: Screen) => setScreen(next), []);
 
-  // Guard against a zero-size panel (for example while the window is minimized).
-  const scale = Math.max(0.1, Math.min(1, size.width / PAGE_WIDTH));
+  const context = useMemo<AppContext | null>(
+    () => (state && data ? { state, data, go, act, run, setData, setState, notify: setNotice } : null),
+    [state, data, go, act, run],
+  );
+
+  if (!state) return <div className="centered">{notice ? notice.text : "Starting..."}</div>;
+
+  if (!state.dataFolder) {
+    return (
+      <div className="centered">
+        <section className="card setup">
+          <h1>Welcome to CMT Invoices</h1>
+          <p>
+            First, choose where invoices are kept. Everything the app creates goes into one folder called CMT Invoices.
+            Keeping it inside Google Drive backs it up and lets you open the ledger in Google Sheets.
+          </p>
+          <div className="actions">
+            <button className="primary" onClick={() => run(window.cmt.chooseFolder).then((next) => next && setState(next))}>
+              Choose a place
+            </button>
+            <button className="secondary" onClick={() => run(window.cmt.useDefaultFolder).then((next) => next && setState(next))}>
+              Use my Documents folder
+            </button>
+          </div>
+          <p className="muted small">Documents option: {state.defaultFolder}</p>
+          {notice && <div className={`notice ${notice.kind}`}>{notice.text}</div>}
+        </section>
+      </div>
+    );
+  }
+
+  if (state.dataError) {
+    return (
+      <div className="centered">
+        <section className="card setup">
+          <h1>The invoice data could not be opened</h1>
+          <p>{state.dataError}</p>
+          <div className="actions">
+            <button className="secondary" onClick={() => void window.cmt.openFolder()}>
+              Open the folder
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  if (!context) return <div className="centered">{notice ? notice.text : "Loading..."}</div>;
+
+  const current = screen.name === "invoice" ? "invoices" : screen.name;
   return (
-    <div className="preview-frame" ref={frameRef} data-preview-length={html.length} data-preview-attempt={attempt}>
-      {/* The frame is only created once the invoice is ready. It cannot run
-          scripts or follow links; it only displays the page. */}
-      {html !== "" && (
-        <iframe
-          key={attempt}
-          title="Sample invoice preview"
-          sandbox="allow-same-origin"
-          srcDoc={html}
-          onLoad={(event) => checkLoaded(event.currentTarget)}
-          style={{
-            width: PAGE_WIDTH,
-            height: size.height / scale,
-            transform: `scale(${scale})`,
-          }}
-        />
-      )}
+    <div className="shell">
+      <nav className="sidebar">
+        <div className="brand">CMT Invoices</div>
+        {NAV.map((item) => (
+          <button
+            key={item.name}
+            className={`nav-item${current === item.name ? " active" : ""}`}
+            onClick={() => {
+              setNotice(null);
+              setScreen({ name: item.name } as Screen);
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+        <div className="sidebar-foot">Version {state.version}</div>
+      </nav>
+      <main className="page">
+        {notice && (
+          <div className={`notice ${notice.kind}`} role="status" data-testid="notice">
+            <span>{notice.text}</span>
+            <button className="link" onClick={() => setNotice(null)}>
+              Dismiss
+            </button>
+          </div>
+        )}
+        {screen.name === "invoices" && <InvoicesScreen app={context} />}
+        {screen.name === "invoice" && (
+          <InvoiceScreen key={`${screen.id ?? "new"}-${screen.nonce ?? 0}`} app={context} id={screen.id} seed={screen.seed} />
+        )}
+        {screen.name === "clients" && <ClientsScreen app={context} />}
+        {screen.name === "saved" && <SavedScreen app={context} />}
+        {screen.name === "settings" && <SettingsScreen app={context} />}
+      </main>
     </div>
   );
 }

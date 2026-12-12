@@ -34,6 +34,8 @@ export interface InvoiceData {
   taxRateBps?: number;
   paymentInstructions?: string;
   notes?: string;
+  /** Line at the bottom. Leave out for the standard thank you. Empty hides it. */
+  closingLine?: string;
   /** Optional watermark printed across every page, for example "SAMPLE" or "DRAFT". */
   watermark?: string;
 }
@@ -118,6 +120,9 @@ export function renderInvoiceHtml(invoice: InvoiceData, assets: TemplateAssets):
     ? `<section class="closing${closingBlocks.length === 1 ? " single" : ""}">${closingBlocks.join("")}</section>`
     : "";
 
+  const closingLine = (invoice.closingLine ?? "Thank you for your business.").trim();
+  const thanks = closingLine ? `<div class="thanks">${escapeHtml(closingLine)}</div>` : "";
+
   const headerBrand = fromLogo
     ? `<img class="logo" src="${fromLogo}" alt="${escapeHtml(invoice.from.name)}">`
     : `<div class="logo-text">${escapeHtml(invoice.from.name)}</div>`;
@@ -200,7 +205,7 @@ ${rows}
 
   <div class="closing-wrap">
     ${closing}
-    <div class="thanks">Thank you for your business.</div>
+    ${thanks}
   </div>
 </div>
 </body>

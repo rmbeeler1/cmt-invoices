@@ -1,4 +1,5 @@
-// The small set of calls the screens can make into the app's main process.
+// The calls the screens can make into the app's main process.
+import type { Action, DataFile, DraftInput } from "./model.ts";
 
 export interface AppState {
   version: string;
@@ -7,17 +8,16 @@ export interface AppState {
   dataFolder: string | null;
   /** Suggested folder, inside Documents. */
   defaultFolder: string;
+  /** Set when the data file exists but could not be read. Nothing is saved while this is set. */
+  dataError: string | null;
 }
 
-export interface CheckResult {
-  label: string;
-  ok: boolean;
-  detail: string;
-}
-
-export interface SpikeResult {
-  ok: boolean;
-  checks: CheckResult[];
+export interface MutationResult {
+  data: DataFile;
+  /** Id of the record that was created or changed, when there is one. */
+  id?: string;
+  /** Something that did not stop the save but the user should know about. */
+  warning?: string;
 }
 
 export interface CmtApi {
@@ -25,6 +25,17 @@ export interface CmtApi {
   useDefaultFolder(): Promise<AppState>;
   chooseFolder(): Promise<AppState>;
   openFolder(): Promise<void>;
-  previewSampleInvoice(): Promise<string>;
-  runSpike(): Promise<SpikeResult>;
+  getData(): Promise<DataFile>;
+  mutate(action: Action): Promise<MutationResult>;
+  /** HTML of an invoice as it would print, from what is in the form right now. */
+  previewDraft(draft: DraftInput): Promise<string>;
+  /** HTML of a saved invoice. */
+  previewInvoice(id: string): Promise<string>;
+  /** Locks the invoice, gives it a number and saves the PDF. */
+  finalizeInvoice(id: string): Promise<MutationResult>;
+  openInvoicePdf(id: string): Promise<void>;
+  showInvoiceInFolder(id: string): Promise<void>;
 }
+
+/** How results travel between the main process and the screens. */
+export type Reply<T> = { ok: true; value: T } | { ok: false; message: string };

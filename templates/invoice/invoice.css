@@ -31,6 +31,7 @@ html, body {
 
 /* On screen (the in-app preview) show the invoice as a sheet of paper. */
 @media screen {
+  html { background: #e9e8e4; }
   body { background: #e9e8e4; padding: 24px; }
   .sheet {
     width: 8.5in;

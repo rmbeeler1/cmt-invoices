@@ -120,3 +120,31 @@ export function formatDate(isoDate: string): string {
 export function formatTerms(netDays: number): string {
   return netDays === 0 ? "Due on receipt" : `Net ${netDays}`;
 }
+
+/** "$24,000.50" -> 2400050. Returns null if the text is not a money amount. */
+export function parseMoney(input: string): number | null {
+  const cleaned = input.replace(/[$,\s]/g, "");
+  if (cleaned === "") return null;
+  const match = /^(\d{0,9})(?:\.(\d{1,2}))?$/.exec(cleaned);
+  if (!match || (match[1] === "" && match[2] === undefined)) return null;
+  return Number(match[1] || "0") * 100 + Number((match[2] ?? "").padEnd(2, "0") || "0");
+}
+
+/** "2.5" -> 2.5. Up to 3 decimal places. Returns null if not a quantity. */
+export function parseQuantity(input: string): number | null {
+  const cleaned = input.replace(/[,\s]/g, "");
+  if (!/^\d{1,7}(\.\d{1,3})?$/.test(cleaned)) return null;
+  return Number(cleaned);
+}
+
+/** 2400050 -> "24,000.50", for showing an amount inside a form field. */
+export function formatMoneyInput(cents: number): string {
+  return formatMoney(cents).replace("$", "");
+}
+
+/** Today's date on this computer as YYYY-MM-DD. */
+export function todayIso(now: Date = new Date()): string {
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}

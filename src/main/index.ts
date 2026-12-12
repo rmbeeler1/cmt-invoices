@@ -1,9 +1,15 @@
+import { randomUUID } from "node:crypto";
 import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import { mkdir, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import type { AppState } from "../shared/api.ts";
-import { writeFileSafely } from "./files.ts";
-import { runSpike, sampleInvoiceHtml } from "./spike.ts";
+import type { AppState, MutationResult, Reply } from "../shared/api.ts";
+import { todayIso } from "../shared/invoiceMath.ts";
+import type { Action, DataFile, DraftInput } from "../shared/model.ts";
+import { applyAction, finalizeInvoice, UserError, type Context } from "../shared/store.ts";
+import { DataStore } from "./dataStore.ts";
+import { FileInUseError, writeFileSafely } from "./files.ts";
+import { draftHtml, ensurePdf, invoiceHtml, ledgerRows, pdfRelativePath, savePdf } from "./invoices.ts";
+import { LEDGER_FILE_NAME, writeLedger } from "./ledger.ts";
 
 const DATA_FOLDER_NAME = "CMT Invoices";
 
@@ -11,52 +17,85 @@ const DATA_FOLDER_NAME = "CMT Invoices";
 if (process.env.CMT_USER_DATA_DIR) app.setPath("userData", process.env.CMT_USER_DATA_DIR);
 
 let mainWindow: BrowserWindow | null = null;
-
-interface Config {
-  dataFolder: string | null;
-}
+const store = new DataStore();
 
 const configPath = () => join(app.getPath("userData"), "config.json");
 
-async function readConfig(): Promise<Config> {
+async function readConfiguredFolder(): Promise<string | null> {
   try {
     const parsed = JSON.parse(await readFile(configPath(), "utf8"));
-    return { dataFolder: typeof parsed.dataFolder === "string" ? parsed.dataFolder : null };
+    return typeof parsed.dataFolder === "string" ? parsed.dataFolder : null;
   } catch {
-    return { dataFolder: null };
+    return null;
   }
-}
-
-async function saveConfig(config: Config): Promise<void> {
-  await writeFileSafely(configPath(), JSON.stringify(config, null, 2));
 }
 
 function defaultFolder(): string {
   return process.env.CMT_DEFAULT_FOLDER ?? join(app.getPath("documents"), DATA_FOLDER_NAME);
 }
 
-async function getState(): Promise<AppState> {
-  const config = await readConfig();
+function getState(): AppState {
   return {
     version: app.getVersion(),
     platform: `${process.platform} ${process.getSystemVersion()}`,
-    dataFolder: config.dataFolder,
+    dataFolder: store.dataFolder,
     defaultFolder: defaultFolder(),
+    dataError: store.error,
   };
 }
 
 async function setDataFolder(folder: string): Promise<AppState> {
-  await mkdir(folder, { recursive: true });
-  await saveConfig({ dataFolder: folder });
+  for (const dir of [join(folder, "data", "backups"), join(folder, "Invoices"), join(folder, "Logos")]) {
+    await mkdir(dir, { recursive: true });
+  }
+  await writeFileSafely(configPath(), JSON.stringify({ dataFolder: folder }, null, 2));
+  await store.open(folder);
   return getState();
 }
 
+function context(): Context {
+  return { newId: randomUUID, now: new Date().toISOString(), today: todayIso() };
+}
+
+/**
+ * Rewrites the ledger spreadsheet from the data. A locked ledger never blocks
+ * a save: the data is already safe, and the ledger catches up next time.
+ */
+async function refreshLedger(data: DataFile, folder: string): Promise<string | undefined> {
+  try {
+    await writeLedger(join(folder, LEDGER_FILE_NAME), ledgerRows(data));
+    return undefined;
+  } catch (error) {
+    if (error instanceof FileInUseError) {
+      return "Saved. The ledger spreadsheet is open in another program, so it was not updated. Close it and it will catch up on the next change.";
+    }
+    return `Saved, but the ledger spreadsheet could not be updated: ${error instanceof Error ? error.message : String(error)}`;
+  }
+}
+
+function findInvoice(id: unknown) {
+  const invoice = store.current.invoices.find((entry) => entry.id === id);
+  if (!invoice) throw new UserError("That invoice could not be found.");
+  return invoice;
+}
+
+/** Registers a call from the screens. Errors travel back as plain messages. */
+function handle<T>(channel: string, action: (...args: any[]) => Promise<T> | T): void {
+  ipcMain.handle(channel, async (_event, ...args): Promise<Reply<T>> => {
+    try {
+      return { ok: true, value: await action(...args) };
+    } catch (error) {
+      if (!(error instanceof UserError)) console.error(`[${channel}]`, error);
+      return { ok: false, message: error instanceof Error ? error.message : String(error) };
+    }
+  });
+}
+
 function registerHandlers(): void {
-  ipcMain.handle("app:getState", () => getState());
+  handle("app:getState", () => getState());
+  handle("folder:useDefault", () => setDataFolder(defaultFolder()));
 
-  ipcMain.handle("folder:useDefault", () => setDataFolder(defaultFolder()));
-
-  ipcMain.handle("folder:choose", async () => {
+  handle("folder:choose", async () => {
     if (!mainWindow) return getState();
     const result = await dialog.showOpenDialog(mainWindow, {
       title: "Choose where the CMT Invoices folder lives",
@@ -66,32 +105,51 @@ function registerHandlers(): void {
     const picked = result.filePaths[0];
     // Picking "Google Drive" gives "Google Drive/CMT Invoices". Picking an
     // existing "CMT Invoices" folder uses it as is.
-    const folder = basename(picked) === DATA_FOLDER_NAME ? picked : join(picked, DATA_FOLDER_NAME);
-    return setDataFolder(folder);
+    return setDataFolder(basename(picked) === DATA_FOLDER_NAME ? picked : join(picked, DATA_FOLDER_NAME));
   });
 
-  ipcMain.handle("folder:open", async () => {
-    const { dataFolder } = await readConfig();
-    if (dataFolder) await shell.openPath(dataFolder);
+  handle("folder:open", async () => {
+    if (store.dataFolder) await shell.openPath(store.dataFolder);
   });
 
-  ipcMain.handle("invoice:previewSample", () => sampleInvoiceHtml());
+  handle("data:get", () => store.current);
 
-  ipcMain.handle("spike:run", async () => {
-    const { dataFolder } = await readConfig();
-    if (!dataFolder) {
-      return { ok: false, checks: [{ label: "Choose a folder first", ok: false, detail: "No folder has been chosen yet." }] };
-    }
-    return runSpike(dataFolder);
+  handle("data:mutate", (action: Action): Promise<MutationResult> =>
+    store
+      .update((data) => applyAction(data, action, context()))
+      .then(async (change) => ({ ...change, warning: await refreshLedger(change.data, store.dataFolder!) })),
+  );
+
+  handle("invoice:previewDraft", (draft: DraftInput) => draftHtml(store.current, draft));
+  handle("invoice:preview", (id: string) => invoiceHtml(store.current, findInvoice(id)));
+
+  handle("invoice:finalize", async (id: string): Promise<MutationResult> => {
+    // The PDF is saved before the data is, so a failed PDF never uses up a number.
+    const change = await store.update(async (data, folder) => {
+      const { data: next, invoice } = finalizeInvoice(data, id, context());
+      invoice.pdfFile = pdfRelativePath(invoice);
+      await savePdf(next, invoice, folder);
+      return { data: next, id: invoice.id };
+    });
+    return { ...change, warning: await refreshLedger(change.data, store.dataFolder!) };
+  });
+
+  handle("invoice:openPdf", async (id: string) => {
+    const problem = await shell.openPath(await ensurePdf(store.current, findInvoice(id), store.dataFolder!));
+    if (problem) throw new UserError(`The PDF could not be opened: ${problem}`);
+  });
+
+  handle("invoice:showInFolder", async (id: string) => {
+    shell.showItemInFolder(await ensurePdf(store.current, findInvoice(id), store.dataFolder!));
   });
 }
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
-    width: 1180,
-    height: 860,
-    minWidth: 900,
-    minHeight: 640,
+    width: 1280,
+    height: 880,
+    minWidth: 1000,
+    minHeight: 660,
     title: "CMT Invoices",
     backgroundColor: "#FAF9F5",
     autoHideMenuBar: true,
@@ -122,8 +180,9 @@ if (!app.requestSingleInstanceLock()) {
     mainWindow.focus();
   });
 
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     app.setAppUserModelId("com.cantmisstalent.invoices");
+    await store.open(await readConfiguredFolder());
     registerHandlers();
     createWindow();
   });
