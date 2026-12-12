@@ -137,7 +137,8 @@ function InvoicePreview({ html }: { html: string }) {
     return () => observer.disconnect();
   }, []);
 
-  const scale = Math.min(1, size.width / PAGE_WIDTH);
+  // Guard against a zero-size panel (for example while the window is minimized).
+  const scale = Math.max(0.1, Math.min(1, size.width / PAGE_WIDTH));
   return (
     <div className="preview-frame" ref={frameRef}>
       {/* The invoice is shown in a locked-down frame: no scripts, no links out. */}

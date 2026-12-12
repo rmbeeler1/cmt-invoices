@@ -24,8 +24,16 @@ const app = await electron.launch({
   timeout: 90000,
 });
 
+// Anything the app prints or any error on a screen is kept, and shown if the test fails.
+const diagnostics: string[] = [];
+app.process().stdout?.on("data", (chunk) => diagnostics.push(`[app out] ${String(chunk).trim()}`));
+app.process().stderr?.on("data", (chunk) => diagnostics.push(`[app err] ${String(chunk).trim()}`));
+let page: Awaited<ReturnType<typeof app.firstWindow>> | undefined;
+
 try {
-  const page = await app.firstWindow({ timeout: 90000 });
+  page = await app.firstWindow({ timeout: 90000 });
+  page.on("console", (message) => diagnostics.push(`[screen ${message.type()}] ${message.text()}`));
+  page.on("pageerror", (error) => diagnostics.push(`[screen error] ${error.message}`));
   page.setDefaultTimeout(60000);
   await page.setViewportSize({ width: 1180, height: 860 });
   await page.getByRole("heading", { name: "CMT Invoices" }).waitFor();
@@ -104,6 +112,14 @@ try {
   copyFileSync(ledgerPath, join(shots, "Invoice Ledger.xlsx"));
 
   console.log(`smoke test passed\n  pdf: ${join(dataFolder, "Invoices", year, pdfs[0])}\n  ledger: ${ledgerPath}`);
+} catch (error) {
+  console.error("SMOKE TEST FAILED. What the app reported:");
+  for (const line of diagnostics.slice(-40)) console.error(`  ${line}`);
+  if (page) {
+    await page.screenshot({ path: join(shots, "failure.png") }).catch(() => {});
+    console.error(`  [screen text] ${(await page.locator("body").innerText().catch(() => "")).slice(0, 600)}`);
+  }
+  throw error;
 } finally {
   await app.close();
 }
