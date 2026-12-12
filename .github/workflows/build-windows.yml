@@ -8,8 +8,10 @@ on:
       - "**.md"
   workflow_dispatch:
 
+# Write access is only used to publish test screenshots to the
+# windows-test-output branch (last step).
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -69,3 +71,24 @@ jobs:
             out/smoke/
             out/smoke-installed/
           if-no-files-found: warn
+
+      # Screenshots, the PDF and the ledger made on Windows go to their own
+      # branch so they can be opened and reviewed without downloading a zip.
+      - name: Publish what the app produced to the windows-test-output branch
+        if: always()
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p publish
+          cp -r out/smoke publish/dev-build 2>/dev/null || true
+          cp -r out/smoke-installed publish/installed-app 2>/dev/null || true
+          cd publish
+          echo "Windows test output for commit ${GITHUB_SHA}, run ${GITHUB_RUN_ID}" > README.txt
+          git init -q
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout -q -b windows-test-output
+          git add -A
+          git commit -q -m "Windows test output for ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" windows-test-output
