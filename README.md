@@ -5,18 +5,22 @@ in one folder. Plan and gates: "Invoicing App: MVP Plan".
 
 ## Status
 
-Gate 1 (invoice template) is built and waiting on sign-off. There is no app
-yet, only the template and the invoice math.
+Gate 2 (risk check). The app is a bare shell that picks a data folder, saves a
+sample invoice PDF and writes the ledger spreadsheet. Every push to `main`
+builds and tests it on Windows and saves the installer (Actions tab, "Build
+Windows installer", artifact `CMT-Invoices-Setup`).
 
 ## What is here
 
+- `src/main/` the app's main process: folders and files, PDF export, ledger.
+- `src/preload/` the short list of calls the screens are allowed to make.
+- `src/renderer/` the screens (React).
+- `src/shared/` invoice math, numbering and file names, with tests.
 - `templates/invoice/` the invoice template (HTML and CSS). The same output is
   used for the on-screen preview and the PDF.
-- `src/shared/` invoice math: money in whole cents, due dates, formatting, and
-  its tests.
 - `samples/` sample invoice data, including a long invoice that tests wrapping
   and page breaks.
-- `scripts/render-sample.ts` renders the samples to PDF in `out/`.
+- `scripts/` build, sample render and the click-through test.
 - `assets/` CMT logo and the bundled fonts (Inter, Archivo Black, both under
   the SIL Open Font License).
 
@@ -24,7 +28,11 @@ yet, only the template and the invoice math.
 
 ```
 npm install
-npm test          run the invoice math tests
+npm test          invoice math, numbering and file name tests
+npm run build     build the app into dist/
+npm start         build and open the app
+npm run smoke     open the app, click through it, check the files it makes
+npm run dist:win  build the Windows installer into release/ (run on Windows)
 npm run sample    render the sample invoices to out/
 ```
 

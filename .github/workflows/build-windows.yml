@@ -1,0 +1,52 @@
+name: Build Windows installer
+
+# Builds and tests the app on a real Windows machine, then saves the installer.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Invoice math and file name tests
+        run: npm test
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Run the app on Windows and click through it
+        run: npm run smoke
+
+      - name: Build the installer
+        run: npm run dist:win
+
+      - name: Save the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: CMT-Invoices-Setup
+          path: release/*.exe
+          if-no-files-found: error
+
+      - name: Save what the app produced on Windows
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-test-output
+          path: out/smoke/
+          if-no-files-found: warn
