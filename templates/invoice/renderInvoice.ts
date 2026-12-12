@@ -34,8 +34,8 @@ export interface InvoiceData {
   taxRateBps?: number;
   paymentInstructions?: string;
   notes?: string;
-  /** Shows a SAMPLE watermark on every page. */
-  sample?: boolean;
+  /** Optional watermark printed across every page, for example "SAMPLE" or "DRAFT". */
+  watermark?: string;
 }
 
 export interface TemplateAssets {
@@ -133,7 +133,7 @@ ${assets.css}
 </style>
 </head>
 <body>
-${invoice.sample ? `<div class="watermark">SAMPLE</div>` : ""}
+${invoice.watermark ? `<div class="watermark">${escapeHtml(invoice.watermark)}</div>` : ""}
 <div class="sheet">
   <header class="header">
     ${headerBrand}

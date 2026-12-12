@@ -1,7 +1,7 @@
 // Renders the sample invoices to PDF so the template can be reviewed.
 // Usage: npm run sample
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { addDays } from "../src/shared/invoiceMath.ts";
@@ -31,8 +31,15 @@ const logo = dataUri("assets/branding/cmt-logo-horizontal.png", "image/png");
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome" });
 mkdirSync(join(root, "out"), { recursive: true });
 
-for (const name of ["sample-invoice", "long-invoice"]) {
-  const raw = JSON.parse(readFileSync(join(root, `samples/${name}.json`), "utf8"));
+// With no arguments, render the two samples. Otherwise render each JSON file
+// given (paths relative to the project root) into out/.
+const inputs = process.argv.slice(2).length
+  ? process.argv.slice(2)
+  : ["samples/sample-invoice.json", "samples/long-invoice.json"];
+
+for (const input of inputs) {
+  const name = basename(input, ".json");
+  const raw = JSON.parse(readFileSync(join(root, input), "utf8"));
   const invoice: InvoiceData = {
     ...raw,
     dueDate: addDays(raw.invoiceDate, raw.netDays),

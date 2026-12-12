@@ -1,6 +1,6 @@
 {
-  "sample": true,
-  "number": "INV-2026-002",
+  "watermark": "SAMPLE",
+  "number": "INV-2026-12-002",
   "invoiceDate": "2026-12-15",
   "netDays": 30,
   "from": {
