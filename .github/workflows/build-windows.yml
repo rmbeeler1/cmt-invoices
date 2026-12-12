@@ -36,6 +36,21 @@ jobs:
       - name: Build the installer
         run: npm run dist:win
 
+      - name: Install it and run the installed app
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem release\*.exe | Where-Object { $_.Name -like 'CMT-Invoices-Setup-*' -and $_.Name -notlike '*uninstaller*' } | Select-Object -First 1
+          Write-Output "Installing $($installer.Name)"
+          Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait
+          Start-Sleep -Seconds 5
+          Get-Process -Name 'CMT Invoices' -ErrorAction SilentlyContinue | Stop-Process -Force
+          $exe = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -Recurse -Filter 'CMT Invoices.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw 'The installed app was not found' }
+          Write-Output "Installed at $($exe.FullName)"
+          $env:CMT_APP_EXE = $exe.FullName
+          $env:SMOKE_LABEL = 'smoke-installed'
+          npx tsx scripts/smoke.ts
+
       - name: Save the installer
         uses: actions/upload-artifact@v7
         with:
@@ -48,5 +63,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: windows-test-output
-          path: out/smoke/
+          path: |
+            out/smoke/
+            out/smoke-installed/
           if-no-files-found: warn
