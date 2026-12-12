@@ -111,12 +111,20 @@ try {
   copyFileSync(join(dataFolder, "Invoices", year, pdfs[0]), join(shots, "invoice-made-by-app.pdf"));
   copyFileSync(ledgerPath, join(shots, "Invoice Ledger.xlsx"));
 
+  const reloads = await page.locator(".preview-frame").getAttribute("data-preview-attempt");
+  console.log(`preview reload attempts needed: ${reloads}`);
   console.log(`smoke test passed\n  pdf: ${join(dataFolder, "Invoices", year, pdfs[0])}\n  ledger: ${ledgerPath}`);
 } catch (error) {
   console.error("SMOKE TEST FAILED. What the app reported:");
   for (const line of diagnostics.slice(-40)) console.error(`  ${line}`);
   if (page) {
     await page.screenshot({ path: join(shots, "failure.png") }).catch(() => {});
+    const frame = page.locator(".preview-frame");
+    console.error(
+      `  [preview] html length ${await frame.getAttribute("data-preview-length").catch(() => "?")}, ` +
+        `reload attempts ${await frame.getAttribute("data-preview-attempt").catch(() => "?")}, ` +
+        `iframes on screen ${await page.locator("iframe").count().catch(() => "?")}`,
+    );
     console.error(`  [screen text] ${(await page.locator("body").innerText().catch(() => "")).slice(0, 600)}`);
   }
   throw error;

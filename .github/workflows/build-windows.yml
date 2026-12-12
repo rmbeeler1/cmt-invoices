@@ -52,8 +52,14 @@ jobs:
           if (-not $exe) { throw 'The installed app was not found' }
           Write-Output "Installed at $($exe.FullName)"
           $env:CMT_APP_EXE = $exe.FullName
-          $env:SMOKE_LABEL = 'smoke-installed'
-          npx tsx scripts/smoke.ts
+          # The installed copy is started five times in a row, so a problem
+          # that only shows up now and then has a chance to show up here.
+          foreach ($round in 1..5) {
+            Write-Output "Installed app, launch $round of 5"
+            $env:SMOKE_LABEL = "smoke-installed-$round"
+            npx tsx scripts/smoke.ts
+            if ($LASTEXITCODE -ne 0) { throw "Installed app failed on launch $round" }
+          }
 
       - name: Save the installer
         uses: actions/upload-artifact@v7
@@ -69,7 +75,7 @@ jobs:
           name: windows-test-output
           path: |
             out/smoke/
-            out/smoke-installed/
+            out/smoke-installed-*/
           if-no-files-found: warn
 
       # Screenshots, the PDF and the ledger made on Windows go to their own
@@ -82,7 +88,7 @@ jobs:
         run: |
           mkdir -p publish
           cp -r out/smoke publish/dev-build 2>/dev/null || true
-          cp -r out/smoke-installed publish/installed-app 2>/dev/null || true
+          for dir in out/smoke-installed-*; do [ -d "$dir" ] && cp -r "$dir" "publish/$(basename "$dir")"; done || true
           cd publish
           echo "Windows test output for commit ${GITHUB_SHA}, run ${GITHUB_RUN_ID}" > README.txt
           git init -q

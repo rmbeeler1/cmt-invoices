@@ -126,6 +126,9 @@ const PAGE_WIDTH = 864; // 8.5in sheet plus the gray border around it, in pixels
 function InvoicePreview({ html }: { html: string }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: PAGE_WIDTH, height: 600 });
+  // On Windows the invoice frame has been seen to come up blank now and then.
+  // After each load the frame is checked, and reloaded if it is empty.
+  const [attempt, setAttempt] = useState(0);
 
   useLayoutEffect(() => {
     const element = frameRef.current;
@@ -137,21 +140,36 @@ function InvoicePreview({ html }: { html: string }) {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => setAttempt(0), [html]);
+
+  const checkLoaded = (frame: HTMLIFrameElement) => {
+    const loaded = Boolean(frame.contentDocument?.querySelector(".sheet"));
+    if (!loaded && attempt < 5) {
+      console.warn(`invoice preview came up blank, reloading (attempt ${attempt + 1})`);
+      window.setTimeout(() => setAttempt((n) => n + 1), 150);
+    }
+  };
+
   // Guard against a zero-size panel (for example while the window is minimized).
   const scale = Math.max(0.1, Math.min(1, size.width / PAGE_WIDTH));
   return (
-    <div className="preview-frame" ref={frameRef}>
-      {/* The invoice is shown in a locked-down frame: no scripts, no links out. */}
-      <iframe
-        title="Sample invoice preview"
-        sandbox=""
-        srcDoc={html}
-        style={{
-          width: PAGE_WIDTH,
-          height: size.height / scale,
-          transform: `scale(${scale})`,
-        }}
-      />
+    <div className="preview-frame" ref={frameRef} data-preview-length={html.length} data-preview-attempt={attempt}>
+      {/* The frame is only created once the invoice is ready. It cannot run
+          scripts or follow links; it only displays the page. */}
+      {html !== "" && (
+        <iframe
+          key={attempt}
+          title="Sample invoice preview"
+          sandbox="allow-same-origin"
+          srcDoc={html}
+          onLoad={(event) => checkLoaded(event.currentTarget)}
+          style={{
+            width: PAGE_WIDTH,
+            height: size.height / scale,
+            transform: `scale(${scale})`,
+          }}
+        />
+      )}
     </div>
   );
 }
