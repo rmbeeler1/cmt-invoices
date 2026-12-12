@@ -3,6 +3,8 @@
 Local invoicing app for Can't Miss Talent. Runs on a Windows PC with all data
 in one folder. Plan and gates: "Invoicing App: MVP Plan".
 
+**New here? Read [HANDOVER.md](HANDOVER.md) first.** It has the current state, the next steps and how to help Anna on her PC.
+
 ## Status
 
 Gate 2 (risk check). The app is a bare shell that picks a data folder, saves a

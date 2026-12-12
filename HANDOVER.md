@@ -1,0 +1,237 @@
+# CMT Invoices: handover
+
+Last updated: December 12, 2026
+
+This file lets another person or another AI assistant (ChatGPT included) pick
+this project up cold. Part 1 is the state of the project. Part 2 is the next
+steps in order. Part 3 is for an assistant helping Anna on her PC. Part 4 is
+for anyone changing the code.
+
+Nothing has to be handed to another assistant for the project to continue.
+The two places another assistant is useful are Part 3 (walking Anna through an
+install or a check) and, later, answering her day-to-day "how do I" questions.
+
+## Part 1. Where things stand
+
+**What this is.** A small Windows desktop app for Can't Miss Talent (CMT), a
+boutique executive sales recruiting firm. Anna uses it on her Windows PC to
+create invoice PDFs and keep track of them. About 5 invoices a month. It runs
+entirely on her PC, with no account and no server.
+
+**The plan of record** is the document "Invoicing App: MVP Plan" (a Claude
+doc owned by Ryan). It defines the gates below. This file summarizes it.
+
+| Gate | What it is | Status |
+|---|---|---|
+| 0. Decisions | Settle the open questions | Done, see Decisions |
+| 1. Template | Invoice design as a PDF | Done. Ryan approved the look |
+| 2. Risk check | Bare app: pick folder, save a sample PDF, write the ledger, install on Windows | Built. Passes on GitHub's Windows machine. **Not yet installed on Anna's PC** |
+| 3. Create flow | Clients, invoice form, saved line items, invoice templates, numbering, totals, preview, finalize to PDF | Not started. Waiting on Ryan's go |
+| 4. Tracker and ledger | Statuses, mark sent and paid, void, ledger kept current, backups | Not started |
+| 5. Pilot | Anna creates one real invoice herself | Not started |
+| 6. Go live | A full month through the app, then a retro | Not started |
+
+**What exists today (version 0.2.0).**
+
+- The invoice template and the code that turns invoice details into a PDF.
+- Invoice math in whole cents, due dates, invoice numbering, safe file names.
+  20 automated tests, all passing.
+- A test build of the app with two buttons: choose the CMT Invoices folder,
+  and create a test invoice. It saves a sample PDF and writes
+  `Invoice Ledger.xlsx`. It does not create real invoices yet.
+- A GitHub build (`.github/workflows/build-windows.yml`) that runs on every
+  push to `main`: runs the tests on Windows, opens the app and clicks through
+  it, builds the installer, installs it, and clicks through the installed copy.
+
+**Known caveat.** One Windows run failed because the invoice preview did not
+appear in the installed copy. A guard for a zero-size preview panel was added
+and the following run passed. The cause is likely but not confirmed. If the
+preview is ever blank on Anna's PC, that is the first place to look
+(`InvoicePreview` in `src/renderer/App.tsx`).
+
+**Not yet tested.** Saving into a Google Drive for desktop folder. The app
+has only written to ordinary folders so far. The Gate 2 check on Anna's PC
+(Part 3) is where this gets tested, which is why that check picks the Drive
+folder.
+
+## Decisions made
+
+- **Who and where:** Anna, on a Windows PC. She does not use Claude.
+- **Form:** desktop app (Electron + React + TypeScript), delivered as a
+  Windows installer. Unsigned, so Windows shows a one-time warning. Accepted.
+- **Sending:** the app does not send email. It saves the PDF and Anna
+  attaches it to her own email.
+- **Data:** everything lives in one folder called `CMT Invoices`, outside the
+  app, so updates never touch it.
+- **Google Sheets (decided Dec 12):** there is no Excel on her PC. The
+  `CMT Invoices` folder goes inside Google Drive for desktop. The app keeps
+  `Invoice Ledger.xlsx` current, Drive syncs it, and Anna opens it in Google
+  Sheets from Drive. The ledger is output only: anything typed into it is
+  overwritten on the next save. A live native Google Sheet is the fallback
+  (Phase 3) if this proves clunky.
+- **Invoice numbers:** `INV-2026-12-001`. Year, month, then a counter that
+  restarts each month. Numbers are never reused, including after a void.
+- **What CMT bills:** placement fees only for now. Saved line items stay so
+  other services can be added later.
+- **Invoice templates:** a whole invoice setup saved under a name (terms,
+  line item wording, notes) that a new invoice can start from.
+- **Payment:** clients pay by ACH or wire. The invoice says so and says bank
+  details are provided separately. Bank numbers are never printed on the
+  invoice and never stored in this repo.
+- **Business name:** there is no LLC or DBA yet, so for now invoices are from
+  Can't Miss Talent with Anna named as the person to pay.
+
+## Part 2. Next steps, in order
+
+1. **Ryan: put Google Drive for desktop on Anna's PC** if it is not there,
+   signed in to the Google account that should hold the invoices.
+2. **Ryan or Anna: install the Gate 2 test build on her PC** and run the
+   check in Part 3. Report back: do all three checks say OK, does the PDF look
+   like the sample, and does the ledger open in Google Sheets from Drive.
+   This closes Gate 2.
+3. **Ryan: say go for Gate 3.** It does not depend on step 2 finishing, since
+   everything Windows-specific already passes on GitHub's Windows machine.
+4. **Build Gate 3.** Clients, the invoice form, saved line items, invoice
+   templates, numbering, totals, live preview, finalize to PDF, and the data
+   file with automatic backups. Exit test: three test invoices, totals match
+   a hand calculation, numbers are sequential, data survives closing and
+   reopening, automated tests pass.
+5. **Build Gate 4.** Tracker with statuses (Draft, Finalized, Sent, Paid,
+   Overdue, Void), mark sent and paid, void, ledger rewritten on every change,
+   restore from backup. Also check on her PC how Google Sheets behaves when
+   the ledger changes while it is open in a browser tab.
+6. **Gate 5: Anna creates one real invoice herself,** with nobody helping.
+7. **Gate 6: a full month through the app,** then a short retro and a pick
+   from Phase 2 (client logo on the invoice, copy-ready email text, monthly
+   summary, aging view).
+
+**Needed from Ryan before Gate 5** (these become the app's Settings):
+
+- The From block exactly as it should print: name, address, phone, email.
+- The wording for the "How to pay" box.
+- The closing line, if "Thank you for your business." should change.
+
+**Separate from the app: the invoice that has to go out now.** The first
+client's invoice can be produced from the template without waiting for the
+app. Still needed: the fee amount, the role and candidate wording for the
+line item, the client's company and real billing address (or a decision to
+leave the address off), and the terms. A draft exists outside this repo with
+placeholder values. Related: a one-page letterhead for bank details with
+blank fields for Anna to fill in herself was offered and not yet requested,
+and the client's accounts payable team will likely ask for a W-9.
+
+## Part 3. If you are helping Anna on her PC
+
+You do not need to change any code, and please do not. Changes made on her PC
+would not match the project and would be lost at the next update.
+
+**Installing a build**
+
+1. Ryan downloads the installer: on GitHub, open the `cmt-invoices` repo, go
+   to Actions, open the latest "Build Windows installer" run with a green
+   check, and download the `CMT-Invoices-Setup` artifact. It is a zip of
+   about 125 MB. Unzip it to get `CMT-Invoices-Setup-<version>.exe`.
+2. Copy the `.exe` to Anna's PC and run it.
+3. Windows shows "Windows protected your PC". Click "More info", then
+   "Run anyway". This is expected because the app is not code signed.
+4. It installs for her user only, with no admin password, and adds a desktop
+   shortcut called CMT Invoices. It should open on its own when the install
+   finishes. If it does not, use the shortcut.
+
+Installing a newer version over an older one is safe. Her data lives in the
+`CMT Invoices` folder, not in the app.
+
+**The Gate 2 check (test build 0.2.0)**
+
+1. In the app, click "Choose another place" and pick her Google Drive folder
+   (often `G:\My Drive`). The app creates `CMT Invoices` inside it. If
+   Drive is not set up yet, "Use my Documents folder" also works for the test.
+2. Click "Create test invoice". Three lines should say OK.
+3. Click "Open the folder". Open the PDF in `Invoices\<year>\`. It should
+   look like the preview, with a SAMPLE watermark.
+4. In a browser, go to Google Drive, find `CMT Invoices`, and open
+   `Invoice Ledger.xlsx` with Google Sheets. It should show one sample row.
+5. Tell Ryan what happened. A photo of the screen is enough.
+
+**If something goes wrong**
+
+- A line says "Failed" and mentions another program: the ledger is open
+  somewhere. Close it and click the button again.
+- The preview on the right is blank: note it and tell Ryan. See the known
+  caveat in Part 1.
+- Anything else: copy the exact message on screen and send it to Ryan.
+
+The files the test creates are samples and can be deleted afterward.
+
+## Part 4. If you are changing the code
+
+**Ground rules**
+
+- One source of truth: the `main` branch of this repo. Do not develop on
+  Anna's PC.
+- Keep the gates. Do not start a gate until the one before it has passed its
+  exit test, unless Ryan says otherwise.
+- Money is whole cents, always. Dates are `YYYY-MM-DD` strings handled in
+  UTC. Both are covered by tests. Keep it that way.
+- Never put bank account numbers, or real client data, in this repo. Real
+  invoice data for one-off renders goes in `local/`, which is git-ignored.
+- Everything a person types is escaped before it reaches the invoice HTML
+  (`escapeHtml` in `templates/invoice/renderInvoice.ts`).
+- The screens can only call what `src/preload/index.ts` exposes. Add new
+  calls there and in `src/shared/api.ts`, and validate inputs in the main
+  process.
+
+**Layout**
+
+- `src/main/` main process: folders and files (`files.ts`), PDF export
+  (`pdf.ts`), ledger (`ledger.ts`), the Gate 2 check (`spike.ts`), window and
+  app wiring (`index.ts`).
+- `src/preload/` the calls the screens are allowed to make.
+- `src/renderer/` the screens (React).
+- `src/shared/` invoice math, numbering, file names, and their tests.
+- `templates/invoice/` the invoice template. The same HTML drives the
+  on-screen preview and the PDF.
+- `scripts/` build (`build.mjs`), click-through test (`smoke.ts`), sample
+  renders (`render-sample.ts`).
+
+**Commands**
+
+```
+npm install
+npm test          unit tests
+npx tsc --noEmit  type check
+npm run build     build into dist/
+npm start         build and open the app
+npm run smoke     open the app, click through it, check the files it makes
+npm run dist:win  build the Windows installer into release/ (run on Windows)
+npm run sample    render the sample invoices to out/ (needs Chrome)
+```
+
+To build the installer directly on a Windows PC instead of on GitHub:
+install Node.js 22, then run `npm ci` and `npm run dist:win` in the project
+folder. The installer appears in `release\`.
+
+**How a change gets to Anna**
+
+Push to `main`. GitHub runs the tests on Windows, builds the installer,
+installs it and tests the installed copy. If the run is green, the
+`CMT-Invoices-Setup` artifact on that run is the installer to give her. Each
+run takes about 8 minutes of GitHub Actions time. Pushes that only change
+`.md` files do not trigger a build.
+
+**Planned data layout (Gates 3 and 4)**
+
+```
+CMT Invoices/
+  data/cmt-invoices.json     clients, invoices, saved line items, templates,
+                             settings, every invoice number ever issued
+  data/backups/              last 20 copies of the data file
+  Invoices/2027/             INV-2027-01-001 Client Name.pdf
+  Logos/                     CMT logo, client logos
+  Invoice Ledger.xlsx        one row per invoice, rewritten by the app
+```
+
+Rules to build in: a finalized invoice is locked and is corrected by void and
+reissue, a number is assigned at finalize and never reused, the data file is
+written to a temporary file and swapped in so it is never half written, and
+the ledger write reports a locked file plainly instead of failing.
