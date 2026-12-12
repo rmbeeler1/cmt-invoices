@@ -27,7 +27,7 @@ doc owned by Ryan). It defines the gates below. This file summarizes it.
 | 1. Template | Invoice design as a PDF | Done. Ryan approved the look |
 | 2. Risk check | Bare app: pick folder, save a sample PDF, write the ledger, install on Windows | Built. Passes on GitHub's Windows machine. **Not yet installed on Anna's PC** |
 | 3. Create flow | Clients, invoice form, saved line items, invoice templates, numbering, totals, preview, finalize to PDF | Not started. Waiting on Ryan's go |
-| 4. Tracker and ledger | Statuses, mark sent and paid, void, ledger kept current, backups | Not started |
+| 4. Tracker, reports and ledger | Statuses, mark sent and paid, void, dashboard, monthly and by-client reports, ledger kept current, backups | Not started |
 | 5. Pilot | Anna creates one real invoice herself | Not started |
 | 6. Go live | A full month through the app, then a retro | Not started |
 
@@ -69,6 +69,16 @@ folder.
   Sheets from Drive. The ledger is output only: anything typed into it is
   overwritten on the next save. A live native Google Sheet is the fallback
   (Phase 3) if this proves clunky.
+- **Reports (decided Dec 12):** the app builds them. A dashboard shows
+  outstanding, overdue, invoiced and collected this month, and a 12 month
+  trend. A reports screen breaks invoiced, collected and outstanding down by
+  month and by client. The ledger gets a second tab with the monthly summary
+  so the same numbers show in Google Sheets. Nobody builds reports by hand in
+  the ledger, because the app rewrites that file.
+- **Where the data lives:** the app's data file is the central record of
+  every client, invoice, amount and status. The ledger is a copy made from
+  it. Google Drive is only where the folder sits, for backup and so the
+  ledger opens in Sheets.
 - **Invoice numbers:** `INV-2026-12-001`. Year, month, then a counter that
   restarts each month. Numbers are never reused, including after a void.
 - **What CMT bills:** placement fees only for now. Saved line items stay so
@@ -97,13 +107,15 @@ folder.
    a hand calculation, numbers are sequential, data survives closing and
    reopening, automated tests pass.
 5. **Build Gate 4.** Tracker with statuses (Draft, Finalized, Sent, Paid,
-   Overdue, Void), mark sent and paid, void, ledger rewritten on every change,
-   restore from backup. Also check on her PC how Google Sheets behaves when
+   Overdue, Void), mark sent and paid, void, the dashboard and the reports
+   screen, ledger rewritten on every change with a monthly summary tab, and
+   restore from backup. Exit test includes report totals matching a hand
+   count of the test invoices. Also check on her PC how Google Sheets behaves when
    the ledger changes while it is open in a browser tab.
 6. **Gate 5: Anna creates one real invoice herself,** with nobody helping.
 7. **Gate 6: a full month through the app,** then a short retro and a pick
-   from Phase 2 (client logo on the invoice, copy-ready email text, monthly
-   summary, aging view).
+   from Phase 2 (client logo on the invoice, copy-ready email text, aging
+   view).
 
 **Needed from Ryan before Gate 5** (these become the app's Settings):
 
