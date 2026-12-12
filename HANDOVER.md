@@ -40,14 +40,22 @@ doc owned by Ryan). It defines the gates below. This file summarizes it.
   and create a test invoice. It saves a sample PDF and writes
   `Invoice Ledger.xlsx`. It does not create real invoices yet.
 - A GitHub build (`.github/workflows/build-windows.yml`) that runs on every
-  push to `main`: runs the tests on Windows, opens the app and clicks through
-  it, builds the installer, installs it, and clicks through the installed copy.
+  push to `main` on a real Windows machine: runs the tests, opens the app and
+  clicks through it, builds the installer, installs it, and clicks through
+  the installed copy five times. It also holds the ledger open to confirm the
+  app reports a locked file plainly.
 
-**Known caveat.** One Windows run failed because the invoice preview did not
-appear in the installed copy. A guard for a zero-size preview panel was added
-and both runs since have passed. The cause is likely but not confirmed. If the
-preview is ever blank on Anna's PC, that is the first place to look
-(`InvoicePreview` in `src/renderer/App.tsx`).
+**Known caveat, fixed Dec 12.** On GitHub's Windows machine the invoice
+preview came up blank on 2 of the first 4 launches of the installed copy. The
+PDF and ledger were unaffected. The preview frame is now created only once the
+invoice is ready, checks itself after loading, and reloads if it is blank
+(`InvoicePreview` in `src/renderer/App.tsx`). Since the fix the installed copy
+has been launched 5 times in a row with no blank preview and no reload needed.
+The build now does those 5 launches every time. The exact cause was never
+pinned down, so if a blank preview shows up on Anna's PC, start there.
+
+**Seeing the Windows results.** Every build publishes the screenshots, the
+PDF and the ledger made on Windows to the `windows-test-output` branch.
 
 **Not yet tested.** Saving into a Google Drive for desktop folder. The app
 has only written to ordinary folders so far. The Gate 2 check on Anna's PC
