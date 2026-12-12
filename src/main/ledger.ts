@@ -24,8 +24,18 @@ function toDate(isoDate: string | undefined): Date | null {
   return new Date(Date.UTC(y, m - 1, d));
 }
 
-/** Builds the ledger workbook: one row per invoice, real dates and numbers. */
-export async function buildLedger(rows: LedgerRow[]): Promise<Buffer> {
+export interface LedgerSummary {
+  months: { label: string; count: number; invoicedCents: number; collectedCents: number }[];
+  outstandingCents: number;
+  overdueCents: number;
+}
+
+/**
+ * Builds the ledger workbook. Tab 1 has one row per invoice with real dates
+ * and numbers. Tab 2 is the monthly summary, the same figures as the app's
+ * reports screen.
+ */
+export async function buildLedger(rows: LedgerRow[], summary?: LedgerSummary): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "CMT Invoices";
   const sheet = workbook.addWorksheet("Invoices", { views: [{ state: "frozen", ySplit: 1 }] });
@@ -56,10 +66,28 @@ export async function buildLedger(rows: LedgerRow[]): Promise<Buffer> {
   }
   sheet.autoFilter = { from: "A1", to: "H1" };
 
+  if (summary) {
+    const money = { numFmt: '"$"#,##0.00' };
+    const tab = workbook.addWorksheet("Monthly summary", { views: [{ state: "frozen", ySplit: 1 }] });
+    tab.columns = [
+      { header: "Month", key: "month", width: 16 },
+      { header: "Invoices", key: "count", width: 11 },
+      { header: "Invoiced", key: "invoiced", width: 16, style: money },
+      { header: "Collected", key: "collected", width: 16, style: money },
+    ];
+    tab.getRow(1).font = { bold: true };
+    for (const month of summary.months) {
+      tab.addRow({ month: month.label, count: month.count, invoiced: month.invoicedCents / 100, collected: month.collectedCents / 100 });
+    }
+    tab.addRow({});
+    tab.addRow({ month: "Outstanding now", invoiced: summary.outstandingCents / 100 }).font = { bold: true };
+    tab.addRow({ month: "Overdue now", invoiced: summary.overdueCents / 100 }).font = { bold: true };
+  }
+
   return Buffer.from(await workbook.xlsx.writeBuffer());
 }
 
 /** Rewrites the ledger file. Throws FileInUseError if Excel has it open. */
-export async function writeLedger(path: string, rows: LedgerRow[]): Promise<void> {
-  await writeFileSafely(path, await buildLedger(rows));
+export async function writeLedger(path: string, rows: LedgerRow[], summary?: LedgerSummary): Promise<void> {
+  await writeFileSafely(path, await buildLedger(rows, summary));
 }

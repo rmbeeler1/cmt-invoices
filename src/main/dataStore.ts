@@ -1,11 +1,13 @@
 import { copyFile, mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
+import type { BackupInfo } from "../shared/api.ts";
 import type { DataFile } from "../shared/model.ts";
-import { emptyData, parseDataFile } from "../shared/store.ts";
+import { emptyData, parseDataFile, UserError } from "../shared/store.ts";
 import { writeFileSafely } from "./files.ts";
 
 const DATA_FILE = "cmt-invoices.json";
 const BACKUPS_TO_KEEP = 20;
+const BACKUP_NAME = /^cmt-invoices-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-\d{3}\.json$/;
 
 /**
  * Holds the app's data in memory and keeps data/cmt-invoices.json in step.
@@ -62,6 +64,38 @@ export class DataStore {
     return next;
   }
 
+  /** The backup copies on disk, newest first. */
+  async listBackups(): Promise<BackupInfo[]> {
+    if (!this.folder) return [];
+    const backups = join(this.dataDir, "backups");
+    const names = (await readdir(backups).catch(() => [] as string[])).filter((name) => BACKUP_NAME.test(name)).sort().reverse();
+    const list: BackupInfo[] = [];
+    for (const name of names) {
+      try {
+        const data = parseDataFile(JSON.parse(await readFile(join(backups, name), "utf8")));
+        const [, y, mo, d, h, mi, s] = BACKUP_NAME.exec(name)!;
+        list.push({
+          name,
+          savedAt: `${y}-${mo}-${d}T${h}:${mi}:${s}.000Z`,
+          invoices: data.invoices.length,
+          clients: data.clients.length,
+        });
+      } catch {
+        // an unreadable copy is simply not offered
+      }
+    }
+    return list;
+  }
+
+  async readBackup(name: string): Promise<DataFile> {
+    if (!this.folder || !BACKUP_NAME.test(name)) throw new UserError("That backup could not be found.");
+    try {
+      return parseDataFile(JSON.parse(await readFile(join(this.dataDir, "backups", name), "utf8")));
+    } catch {
+      throw new UserError("That backup could not be read.");
+    }
+  }
+
   private async persist(data: DataFile): Promise<void> {
     const file = join(this.dataDir, DATA_FILE);
     const backups = join(this.dataDir, "backups");
@@ -73,7 +107,7 @@ export class DataStore {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; // nothing to back up on the first save
     }
     await writeFileSafely(file, JSON.stringify(data, null, 2));
-    const copies = (await readdir(backups)).filter((name) => /^cmt-invoices-.*\.json$/.test(name)).sort();
+    const copies = (await readdir(backups)).filter((name) => BACKUP_NAME.test(name)).sort();
     for (const old of copies.slice(0, Math.max(0, copies.length - BACKUPS_TO_KEEP))) {
       await rm(join(backups, old), { force: true });
     }

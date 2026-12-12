@@ -305,7 +305,39 @@ export function applyAction(current: DataFile, action: Action, ctx: Context): Ch
       data.invoices.push(copy);
       return { data, id: copy.id };
     }
+
+    case "setInvoiceDates": {
+      const invoice = requireId(data.invoices, action.id, "invoice");
+      if (invoice.status !== "finalized") {
+        throw new UserError(invoice.status === "void" ? "A voided invoice cannot be marked sent or paid." : "Finalize the invoice first.");
+      }
+      invoice.sentDate = action.sentDate === null ? null : isoDate(action.sentDate, "The sent date");
+      invoice.paidDate = action.paidDate === null ? null : isoDate(action.paidDate, "The paid date");
+      invoice.updatedAt = ctx.now;
+      return { data, id: invoice.id };
+    }
+
+    case "voidInvoice": {
+      const invoice = requireId(data.invoices, action.id, "invoice");
+      if (invoice.status === "draft") throw new UserError("A draft is deleted, not voided.");
+      if (invoice.status === "void") throw new UserError("This invoice is already voided.");
+      if (invoice.paidDate) throw new UserError("This invoice is marked paid. Clear the paid date before voiding it.");
+      invoice.status = "void";
+      invoice.voidedAt = ctx.now;
+      invoice.updatedAt = ctx.now;
+      return { data, id: invoice.id };
+    }
   }
+}
+
+/**
+ * Puts a backup in place of the current data. Every invoice number issued so
+ * far stays used, so going back in time can never hand out a number twice.
+ */
+export function restoreFrom(current: DataFile, backup: DataFile): DataFile {
+  const data = structuredClone(backup);
+  data.issuedNumbers = [...new Set([...backup.issuedNumbers, ...current.issuedNumbers])].sort();
+  return data;
 }
 
 // ---- finalize -------------------------------------------------------------

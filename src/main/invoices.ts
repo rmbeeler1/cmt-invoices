@@ -6,7 +6,8 @@ import { printDetails, statusLabel, UserError } from "../shared/store.ts";
 import { todayIso } from "../shared/invoiceMath.ts";
 import { renderInvoiceHtml, type InvoiceData } from "../../templates/invoice/renderInvoice.ts";
 import { writeFileSafely } from "./files.ts";
-import type { LedgerRow } from "./ledger.ts";
+import type { LedgerRow, LedgerSummary } from "./ledger.ts";
+import { activeMonths, dashboard } from "../shared/reports.ts";
 import { htmlToPdf } from "./pdf.ts";
 import { defaultLogoDataUri, templateAssets } from "./templateAssets.ts";
 
@@ -93,6 +94,12 @@ export async function ensurePdf(data: DataFile, invoice: Invoice, folder: string
   } catch {
     return savePdf(data, invoice, folder);
   }
+}
+
+export function ledgerSummary(data: DataFile): LedgerSummary {
+  const today = todayIso();
+  const totals = dashboard(data, today);
+  return { months: activeMonths(data, today), outstandingCents: totals.outstandingCents, overdueCents: totals.overdueCents };
 }
 
 /** One ledger row per numbered invoice, oldest first. */

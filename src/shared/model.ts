@@ -127,4 +127,7 @@ export type Action =
   | { type: "deleteTemplate"; id: string }
   | { type: "saveDraft"; draft: DraftInput }
   | { type: "deleteDraft"; id: string }
-  | { type: "duplicateInvoice"; id: string };
+  | { type: "duplicateInvoice"; id: string }
+  /** Sets or clears the dates an invoice was sent and paid. null clears. */
+  | { type: "setInvoiceDates"; id: string; sentDate: string | null; paidDate: string | null }
+  | { type: "voidInvoice"; id: string };

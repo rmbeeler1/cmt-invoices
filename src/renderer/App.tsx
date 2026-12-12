@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AppState } from "../shared/api.ts";
 import type { Action, DataFile } from "../shared/model.ts";
 import { ClientsScreen } from "./Clients.tsx";
+import { DashboardScreen } from "./Dashboard.tsx";
+import { ReportsScreen } from "./Reports.tsx";
 import { InvoiceScreen } from "./InvoiceEditor.tsx";
 import { InvoicesScreen } from "./Invoices.tsx";
 import { SavedScreen } from "./Saved.tsx";
@@ -9,9 +11,11 @@ import { SettingsScreen } from "./Settings.tsx";
 import type { AppContext, Notice, Screen } from "./ui.tsx";
 
 const NAV: { name: Screen["name"]; label: string }[] = [
+  { name: "dashboard", label: "Dashboard" },
   { name: "invoices", label: "Invoices" },
   { name: "clients", label: "Clients" },
   { name: "saved", label: "Saved items" },
+  { name: "reports", label: "Reports" },
   { name: "settings", label: "Settings" },
 ];
 
@@ -20,7 +24,7 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 export function App() {
   const [state, setState] = useState<AppState | null>(null);
   const [data, setData] = useState<DataFile | null>(null);
-  const [screen, setScreen] = useState<Screen>({ name: "invoices" });
+  const [screen, setScreen] = useState<Screen>({ name: "dashboard" });
   const [notice, setNotice] = useState<Notice | null>(null);
 
   useEffect(() => {
@@ -132,6 +136,8 @@ export function App() {
             </button>
           </div>
         )}
+        {screen.name === "dashboard" && <DashboardScreen app={context} />}
+        {screen.name === "reports" && <ReportsScreen app={context} />}
         {screen.name === "invoices" && <InvoicesScreen app={context} />}
         {screen.name === "invoice" && (
           <InvoiceScreen key={`${screen.id ?? "new"}-${screen.nonce ?? 0}`} app={context} id={screen.id} seed={screen.seed} />

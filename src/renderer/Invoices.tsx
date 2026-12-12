@@ -1,11 +1,22 @@
+import { useState } from "react";
 import { formatDate, formatMoney, todayIso } from "../shared/invoiceMath.ts";
+import { dashboard } from "../shared/reports.ts";
 import { clientName, invoiceTotalCents, printDetails, sortedInvoices, statusLabel } from "../shared/store.ts";
 import type { AppContext } from "./ui.tsx";
 
 export function InvoicesScreen({ app }: { app: AppContext }) {
   const { data, go } = app;
   const today = todayIso();
-  const invoices = sortedInvoices(data);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [clientFilter, setClientFilter] = useState("");
+  const all = sortedInvoices(data);
+  const clientNames = [...new Set(all.map((invoice) => clientName(data, invoice)).filter(Boolean))].sort();
+  const invoices = all.filter(
+    (invoice) =>
+      (statusFilter === "" || statusLabel(invoice, today) === statusFilter) &&
+      (clientFilter === "" || clientName(data, invoice) === clientFilter),
+  );
+  const totals = dashboard(data, today);
   const needsSetup = data.settings.businessName === "";
 
   const startFromTemplate = (templateId: string) => {
@@ -54,10 +65,35 @@ export function InvoicesScreen({ app }: { app: AppContext }) {
         </div>
       )}
 
-      {invoices.length === 0 ? (
+      {all.length > 0 && (
+        <div className="filters">
+          <select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+            <option value="">All statuses</option>
+            {["Draft", "Finalized", "Sent", "Overdue", "Paid", "Void"].map((status) => (
+              <option key={status}>{status}</option>
+            ))}
+          </select>
+          <select aria-label="Filter by client" value={clientFilter} onChange={(event) => setClientFilter(event.target.value)}>
+            <option value="">All clients</option>
+            {clientNames.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+          <span className="muted">
+            Outstanding: <strong className="strong">{formatMoney(totals.outstandingCents)}</strong>
+            {totals.overdueCents > 0 && <> , of which {formatMoney(totals.overdueCents)} is overdue</>}
+          </span>
+        </div>
+      )}
+
+      {all.length === 0 ? (
         <section className="card empty">
           <h2>No invoices yet</h2>
           <p>Add a client, then create your first invoice.</p>
+        </section>
+      ) : invoices.length === 0 ? (
+        <section className="card empty">
+          <p>No invoices match these filters.</p>
         </section>
       ) : (
         <section className="card flush">

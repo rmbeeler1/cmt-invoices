@@ -41,7 +41,6 @@ html, body {
     background: #fff;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
   }
-  .watermark { display: none; }
 }
 
 .label {
@@ -247,3 +246,8 @@ table.items td.col-amount { font-weight: 600; color: var(--ink); }
   z-index: 0;
 }
 .sheet { position: relative; z-index: 1; }
+
+/* On screen the sheet is solid white, so the watermark sits on top of it. */
+@media screen {
+  .watermark { z-index: 2; color: rgba(20, 20, 20, 0.07); }
+}

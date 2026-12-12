@@ -27,11 +27,11 @@ doc owned by Ryan). It defines the gates below. This file summarizes it.
 | 1. Template | Invoice design as a PDF | Done. Ryan approved the look |
 | 2. Risk check | Bare app: pick folder, save a sample PDF, write the ledger, install on Windows | Built. Passes on GitHub's Windows machine. **Not yet installed on Anna's PC** |
 | 3. Create flow | Clients, invoice form, saved line items, invoice templates, numbering, totals, preview, finalize to PDF | Built Dec 12. Exit test passes here and on GitHub's Windows machine. Not yet seen by Anna |
-| 4. Tracker, reports and ledger | Statuses, mark sent and paid, void, dashboard, monthly and by-client reports, ledger kept current, backups | Not started |
+| 4. Tracker, reports and ledger | Statuses, mark sent and paid, void, dashboard, monthly and by-client reports, ledger kept current, backups | Built Dec 12. Exit test passes here and on GitHub's Windows machine. Not yet seen by Anna |
 | 5. Pilot | Anna creates one real invoice herself | Not started |
 | 6. Go live | A full month through the app, then a retro | Not started |
 
-**What exists today (version 0.3.0).**
+**What exists today (version 0.4.0).**
 
 - First-run setup that picks the CMT Invoices folder.
 - Settings: business name, address lines, how to pay, closing line, default
@@ -43,10 +43,17 @@ doc owned by Ryan). It defines the gates below. This file summarizes it.
   new draft. It cannot be edited.
 - The data file with a backup copy before every save (newest 20 kept), and
   the ledger spreadsheet rewritten after every change.
-- 33 automated tests on the rules (money, dates, numbering, file names,
-  every data change), all passing.
-- Not built yet: marking invoices sent or paid, voiding, the dashboard and
-  reports (all Gate 4).
+- Marking an invoice sent and paid (with dates, and a way to clear them),
+  and voiding. Overdue is worked out from the due date.
+- A dashboard: outstanding, overdue, invoiced and collected this month, a 12
+  month chart, and the list of invoices waiting to be paid.
+- Reports by month and by client for any year, and the same monthly summary
+  as a second tab in the ledger.
+- Filters on the invoice list by status and client.
+- Restore from any of the 20 newest backups (Settings). A restore never frees
+  up an invoice number that was already used.
+- 39 automated tests on the rules (money, dates, numbering, file names, every
+  data change, report totals), all passing.
 - A GitHub build (`.github/workflows/build-windows.yml`) that runs on every
   push to `main` on a real Windows machine: runs the tests, opens the app and
   clicks through it, builds the installer, installs it, and clicks through
@@ -118,13 +125,13 @@ folder.
 3. **Done Dec 12: Gate 3 built.** The exit test runs on every build: three
    invoices, totals matching a hand calculation, sequential numbers, data
    surviving a close and reopen.
-4. **Ryan: look over the Gate 3 screens** and say what should change before
-   more is built on top.
-5. **Build Gate 4.** Tracker with statuses (Draft, Finalized, Sent, Paid,
-   Overdue, Void), mark sent and paid, void, the dashboard and the reports
-   screen, ledger rewritten on every change with a monthly summary tab, and
-   restore from backup. Exit test includes report totals matching a hand
-   count of the test invoices. Also check on her PC how Google Sheets behaves when
+4. **Done Dec 12: Gate 4 built.** The exit test on every build marks an
+   invoice sent and paid, voids one, and checks the dashboard, the reports and
+   the ledger against a hand count, then restores a backup.
+5. **Ryan: look over the screens** (the `windows-test-output` branch has
+   screenshots from the latest build) and say what should change. Still to
+   check on her PC: how Google Sheets behaves when the ledger changes while
+   it is open in a browser tab. Also check on her PC how Google Sheets behaves when
    the ledger changes while it is open in a browser tab.
 6. **Gate 5: Anna creates one real invoice herself,** with nobody helping.
 7. **Gate 6: a full month through the app,** then a short retro and a pick
@@ -167,7 +174,7 @@ would not match the project and would be lost at the next update.
 Installing a newer version over an older one is safe. Her data lives in the
 `CMT Invoices` folder, not in the app.
 
-**The check on her PC (version 0.3.0)**
+**The check on her PC (version 0.4.0)**
 
 1. On the welcome screen click "Choose a place" and pick her Google Drive
    folder (often `G:\My Drive`). The app creates `CMT Invoices` inside it.
@@ -176,7 +183,8 @@ Installing a newer version over an older one is safe. Her data lives in the
 3. Open Clients and add a test client.
 4. Open Invoices, click "New invoice", pick the client, add a line item, and
    click "Finalize and save PDF", then "Yes, finalize".
-5. Click "Open PDF". It should match the preview.
+5. Click "Open PDF". It should match the preview. Then click "Mark sent" and
+   "Mark paid" and look at the Dashboard and Reports screens.
 6. In a browser, go to Google Drive, find `CMT Invoices`, and open
    `Invoice Ledger.xlsx` with Google Sheets. It should show that invoice.
 7. Tell Ryan what happened. A photo of the screen is enough.

@@ -20,6 +20,14 @@ export interface MutationResult {
   warning?: string;
 }
 
+export interface BackupInfo {
+  name: string;
+  /** When the copy was made, ISO timestamp. */
+  savedAt: string;
+  invoices: number;
+  clients: number;
+}
+
 export interface CmtApi {
   getState(): Promise<AppState>;
   useDefaultFolder(): Promise<AppState>;
@@ -35,6 +43,9 @@ export interface CmtApi {
   finalizeInvoice(id: string): Promise<MutationResult>;
   openInvoicePdf(id: string): Promise<void>;
   showInvoiceInFolder(id: string): Promise<void>;
+  listBackups(): Promise<BackupInfo[]>;
+  /** Puts a backup in place of the current data. The current data is backed up first. */
+  restoreBackup(name: string): Promise<MutationResult>;
 }
 
 /** How results travel between the main process and the screens. */

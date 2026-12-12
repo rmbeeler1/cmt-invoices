@@ -485,7 +485,14 @@ function InvoiceEditor({ app, invoice, seed }: { app: AppContext; invoice?: Invo
 function InvoiceViewer({ app, invoice }: { app: AppContext; invoice: Invoice }) {
   const { act, go, run } = app;
   const [preview, setPreview] = useState("");
+  const [sentOn, setSentOn] = useState(todayIso());
+  const [paidOn, setPaidOn] = useState(todayIso());
+  const [confirmVoid, setConfirmVoid] = useState(false);
   const status = statusLabel(invoice, todayIso());
+  const isVoid = invoice.status === "void";
+
+  const setDates = (sentDate: string | null, paidDate: string | null, okText: string) =>
+    act({ type: "setInvoiceDates", id: invoice.id, sentDate, paidDate }, okText);
 
   useEffect(() => {
     window.cmt.previewInvoice(invoice.id).then(setPreview).catch(() => undefined);
@@ -534,6 +541,67 @@ function InvoiceViewer({ app, invoice }: { app: AppContext; invoice: Invoice }) 
             <dd className="small">{invoice.pdfFile}</dd>
           </dl>
           <p className="muted small">This invoice is locked. To change it, duplicate it as a new draft.</p>
+
+          {isVoid ? (
+            <p className="strong">Voided{invoice.voidedAt ? ` on ${formatDate(invoice.voidedAt.slice(0, 10))}` : ""}. It no longer counts in any total.</p>
+          ) : (
+            <div className="status-actions">
+              <h2>Status</h2>
+              {invoice.sentDate ? (
+                <p>
+                  Sent on {formatDate(invoice.sentDate)}.{" "}
+                  <button className="link" onClick={() => setDates(null, invoice.paidDate, "Sent date cleared.")}>
+                    Clear
+                  </button>
+                </p>
+              ) : (
+                <div className="date-action">
+                  <input type="date" aria-label="Sent date" value={sentOn} onChange={(event) => setSentOn(event.target.value)} />
+                  <button className="secondary" onClick={() => setDates(sentOn, invoice.paidDate, `${invoice.number} marked as sent.`)}>
+                    Mark sent
+                  </button>
+                </div>
+              )}
+              {invoice.paidDate ? (
+                <p>
+                  Paid on {formatDate(invoice.paidDate)}.{" "}
+                  <button className="link" onClick={() => setDates(invoice.sentDate, null, "Paid date cleared.")}>
+                    Clear
+                  </button>
+                </p>
+              ) : (
+                <div className="date-action">
+                  <input type="date" aria-label="Paid date" value={paidOn} onChange={(event) => setPaidOn(event.target.value)} />
+                  <button className="secondary" onClick={() => setDates(invoice.sentDate, paidOn, `${invoice.number} marked as paid.`)}>
+                    Mark paid
+                  </button>
+                </div>
+              )}
+              {confirmVoid ? (
+                <div className="void-confirm">
+                  <p>Voiding cannot be undone. The number stays used and the invoice drops out of every total.</p>
+                  <div className="actions">
+                    <button
+                      className="primary"
+                      onClick={async () => {
+                        await act({ type: "voidInvoice", id: invoice.id }, `${invoice.number} is voided.`);
+                        setConfirmVoid(false);
+                      }}
+                    >
+                      Yes, void it
+                    </button>
+                    <button className="secondary" onClick={() => setConfirmVoid(false)}>
+                      Keep it
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button className="link" onClick={() => setConfirmVoid(true)}>
+                  Void this invoice
+                </button>
+              )}
+            </div>
+          )}
         </section>
         <section className="card preview">
           <InvoicePreview html={preview} title="Invoice preview" />

@@ -7,11 +7,12 @@ in one folder. Plan and gates: "Invoicing App: MVP Plan".
 
 ## Status
 
-Gate 3 (create flow). The app sets up its folder, keeps clients, saved line
-items and invoice templates, builds invoices with a live preview, and
-finalizes them to numbered PDFs. Every push to `main` builds and tests it on
-Windows and saves the installer (Actions tab, "Build Windows installer",
-artifact `CMT-Invoices-Setup`).
+Gates 1 to 4 are built: setup, clients, saved items, templates, the invoice
+editor with live preview, finalize to numbered PDFs, sent and paid tracking,
+voiding, a dashboard, reports, the ledger spreadsheet and backup restore.
+Next is Gate 5, the pilot on Anna's PC. Every push to `main` builds and tests
+it on Windows and saves the installer (Actions tab, "Build Windows
+installer", artifact `CMT-Invoices-Setup`).
 
 ## What is here
 

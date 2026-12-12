@@ -5,10 +5,10 @@ import { basename, join } from "node:path";
 import type { AppState, MutationResult, Reply } from "../shared/api.ts";
 import { todayIso } from "../shared/invoiceMath.ts";
 import type { Action, DataFile, DraftInput } from "../shared/model.ts";
-import { applyAction, finalizeInvoice, UserError, type Context } from "../shared/store.ts";
+import { applyAction, finalizeInvoice, restoreFrom, UserError, type Context } from "../shared/store.ts";
 import { DataStore } from "./dataStore.ts";
 import { FileInUseError, writeFileSafely } from "./files.ts";
-import { draftHtml, ensurePdf, invoiceHtml, ledgerRows, pdfRelativePath, savePdf } from "./invoices.ts";
+import { draftHtml, ensurePdf, invoiceHtml, ledgerRows, ledgerSummary, pdfRelativePath, savePdf } from "./invoices.ts";
 import { LEDGER_FILE_NAME, writeLedger } from "./ledger.ts";
 
 const DATA_FOLDER_NAME = "CMT Invoices";
@@ -63,7 +63,7 @@ function context(): Context {
  */
 async function refreshLedger(data: DataFile, folder: string): Promise<string | undefined> {
   try {
-    await writeLedger(join(folder, LEDGER_FILE_NAME), ledgerRows(data));
+    await writeLedger(join(folder, LEDGER_FILE_NAME), ledgerRows(data), ledgerSummary(data));
     return undefined;
   } catch (error) {
     if (error instanceof FileInUseError) {
@@ -137,6 +137,14 @@ function registerHandlers(): void {
   handle("invoice:openPdf", async (id: string) => {
     const problem = await shell.openPath(await ensurePdf(store.current, findInvoice(id), store.dataFolder!));
     if (problem) throw new UserError(`The PDF could not be opened: ${problem}`);
+  });
+
+  handle("backups:list", () => store.listBackups());
+
+  handle("backups:restore", async (name: string): Promise<MutationResult> => {
+    const backup = await store.readBackup(String(name));
+    const change = await store.update((data) => ({ data: restoreFrom(data, backup) }));
+    return { ...change, warning: await refreshLedger(change.data, store.dataFolder!) };
   });
 
   handle("invoice:showInFolder", async (id: string) => {

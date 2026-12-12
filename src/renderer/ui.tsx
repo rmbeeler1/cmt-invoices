@@ -10,6 +10,8 @@ declare global {
 }
 
 export type Screen =
+  | { name: "dashboard" }
+  | { name: "reports" }
   | { name: "invoices" }
   | { name: "invoice"; id: string | null; seed?: Partial<DraftInput>; nonce?: number }
   | { name: "clients" }

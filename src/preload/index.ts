@@ -21,6 +21,8 @@ const api: CmtApi = {
   finalizeInvoice: (id) => call("invoice:finalize", id),
   openInvoicePdf: (id) => call("invoice:openPdf", id),
   showInvoiceInFolder: (id) => call("invoice:showInFolder", id),
+  listBackups: () => call("backups:list"),
+  restoreBackup: (name) => call("backups:restore", name),
 };
 
 contextBridge.exposeInMainWorld("cmt", api);

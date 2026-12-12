@@ -79,7 +79,7 @@ try {
   await page.getByRole("heading", { name: "Welcome to CMT Invoices" }).waitFor();
   await shot("1-welcome");
   await page.getByRole("button", { name: "Use my Documents folder" }).click();
-  await page.getByRole("heading", { name: "Invoices", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Dashboard", exact: true }).waitFor();
 
   await nav("Settings");
   await page.getByLabel("Business name").fill("Can't Miss Talent");
@@ -172,6 +172,7 @@ try {
   // --- Close the app and open it again: everything is still there ----------
   await app.close();
   await launch();
+  await nav("Invoices");
   await page.getByTestId("invoice-list").waitFor();
   await expectList("after reopening");
   await nav("Clients");
@@ -225,6 +226,92 @@ try {
   await page.getByRole("button", { name: "Delete draft" }).click();
   await page.getByTestId("invoice-list").waitFor();
 
+  // --- Sent, paid and void --------------------------------------------------
+  await page.getByRole("button", { name: `${prefix}001` }).click();
+  await page.getByRole("button", { name: "Mark sent" }).click();
+  await expectNotice(/marked as sent/);
+  await page.getByRole("button", { name: "Mark paid" }).click();
+  await expectNotice(/marked as paid/);
+  await page.getByRole("heading", { name: new RegExp(`${prefix}001`) }).getByText("Paid").waitFor();
+  await page.getByRole("button", { name: "Back to invoices" }).click();
+  await page.getByRole("button", { name: `${prefix}003` }).click();
+  await page.getByRole("button", { name: "Void this invoice" }).click();
+  await page.getByRole("button", { name: "Yes, void it" }).click();
+  await expectNotice(/is voided/);
+  await inPreview("VOID");
+  await shot("6-voided");
+
+  // --- Dashboard. Hand count: 001 is paid ($24,000.00), 002 is unpaid -------
+  // ($144.30), 003 is void and counts nowhere.
+  await nav("Dashboard");
+  const stat = (id: string) => page.getByTestId(`stat-${id}`).innerText();
+  assert.equal(await stat("outstanding"), "$144.30");
+  assert.equal(await stat("overdue"), "$0.00");
+  assert.equal(await stat("invoiced"), "$24,144.30");
+  assert.equal(await stat("collected"), "$24,000.00");
+  const openRows = (await page.getByTestId("open-list").locator("tbody tr").allInnerTexts()).map((row) => row.replace(/\s+/g, " "));
+  assert.equal(openRows.length, 1);
+  assert.match(openRows[0], new RegExp(`${prefix}002 Bolt & Sons <LLC> .*\\$144\\.30`));
+  await page.locator(".chart rect[tabindex]").last().hover();
+  await page.locator(".tooltip").getByText("$24,144.30").waitFor();
+  await shot("7-dashboard");
+  console.log("dashboard totals match the hand count");
+
+  // --- Reports ----------------------------------------------------------------
+  await nav("Reports");
+  const monthName = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][now.getMonth()];
+  const tableRows = async (id: string) => (await page.getByTestId(id).locator("tr").allInnerTexts()).map((row) => row.replace(/\s+/g, " ").trim());
+  const monthRows = await tableRows("report-months");
+  assert.ok(monthRows.includes(`${monthName} ${year} 2 $24,144.30 $24,000.00`), `month row, got: ${monthRows.join(" | ")}`);
+  assert.equal(monthRows[monthRows.length - 1], "Total 2 $24,144.30 $24,000.00");
+  const clientRows = await tableRows("report-clients");
+  assert.deepEqual(clientRows.slice(1), [
+    "Acme Corp 1 $24,000.00 $24,000.00 $0.00",
+    "Bolt & Sons <LLC> 1 $144.30 $0.00 $144.30",
+    "Total 2 $24,144.30 $24,000.00 $144.30",
+  ]);
+  await shot("8-reports");
+  console.log("report totals match the hand count");
+
+  // --- The invoice list filters ------------------------------------------------
+  await nav("Invoices");
+  await page.getByLabel("Filter by status").selectOption("Paid");
+  assert.equal(await page.getByTestId("invoice-list").locator("tbody tr").count(), 1);
+  await page.getByLabel("Filter by status").selectOption("");
+  await page.getByLabel("Filter by client").selectOption("Bolt & Sons <LLC>");
+  assert.equal(await page.getByTestId("invoice-list").locator("tbody tr").count(), 2);
+  await page.getByLabel("Filter by client").selectOption("");
+
+  // --- The ledger agrees with the app -----------------------------------------
+  const after = new ExcelJS.Workbook();
+  await after.xlsx.readFile(ledgerPath);
+  const invoicesTab = after.getWorksheet("Invoices")!;
+  assert.deepEqual([2, 3, 4].map((row) => invoicesTab.getCell(`F${row}`).value), ["Paid", "Finalized", "Void"]);
+  assert.ok(invoicesTab.getCell("G2").value instanceof Date && invoicesTab.getCell("H2").value instanceof Date, "sent and paid dates are real dates");
+  const summaryTab = after.getWorksheet("Monthly summary")!;
+  assert.deepEqual(["A", "B", "C", "D"].map((column) => summaryTab.getCell(`${column}2`).value), [`${monthName} ${year}`, 2, 24144.3, 24000]);
+  assert.deepEqual([summaryTab.getCell("A4").value, summaryTab.getCell("C4").value], ["Outstanding now", 144.3]);
+  console.log("ledger and its summary tab agree with the app");
+
+  // --- Restore from a backup ---------------------------------------------------
+  await nav("Clients");
+  await addClient("Temp Co", "", "1 Temporary Way");
+  assert.equal(await page.getByTestId("client-list").locator("tbody tr").count(), 3);
+  await nav("Settings");
+  await page.getByRole("button", { name: "Show backups" }).click();
+  const newest = page.getByTestId("backup-list").locator("li").first();
+  await newest.getByRole("button", { name: "Restore" }).click();
+  await newest.getByRole("button", { name: "Yes, restore" }).click();
+  await expectNotice(/Backup restored/);
+  await nav("Clients");
+  assert.equal(await page.getByTestId("client-list").locator("tbody tr").count(), 2, "the client added after the backup is gone");
+  await nav("Invoices");
+  assert.equal(await page.getByTestId("invoice-list").locator("tbody tr").count(), 4, "invoices are intact after the restore");
+  const restored = JSON.parse(readFileSync(join(dataFolder, "data", "cmt-invoices.json"), "utf8"));
+  assert.deepEqual(restored.issuedNumbers, [`${prefix}001`, `${prefix}002`, `${prefix}003`]);
+  assert.equal(restored.invoices.find((invoice: { number: string }) => invoice.number === `${prefix}001`).paidDate !== null, true);
+  console.log("a backup restores cleanly");
+
   // Windows only: a spreadsheet open in Excel is locked. The save must still
   // go through, the app must say the ledger was skipped, and catch up later.
   if (process.platform === "win32") {
@@ -243,7 +330,7 @@ try {
       await page.getByLabel("Closing line").fill("Thank you.");
       await page.getByRole("button", { name: "Save settings" }).click();
       await expectNotice(/open in another program/);
-      await shot("6-ledger-open-in-excel");
+      await shot("9-ledger-open-in-excel");
       assert.equal(JSON.parse(readFileSync(join(dataFolder, "data", "cmt-invoices.json"), "utf8")).settings.closingLine, "Thank you.");
       console.log("locked ledger: the change was saved and the app said the ledger was skipped");
     } finally {
