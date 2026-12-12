@@ -45,7 +45,7 @@ doc owned by Ryan). It defines the gates below. This file summarizes it.
 
 **Known caveat.** One Windows run failed because the invoice preview did not
 appear in the installed copy. A guard for a zero-size preview panel was added
-and the following run passed. The cause is likely but not confirmed. If the
+and both runs since have passed. The cause is likely but not confirmed. If the
 preview is ever blank on Anna's PC, that is the first place to look
 (`InvoicePreview` in `src/renderer/App.tsx`).
 
