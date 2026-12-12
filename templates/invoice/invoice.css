@@ -1,0 +1,248 @@
+/* Invoice template. US Letter. Colors and type follow the CMT brand tokens. */
+
+@page {
+  size: Letter;
+  margin: 0.55in 0.65in 0.75in;
+}
+
+:root {
+  --red: #C62128;
+  --ink: #141414;
+  --graphite: #3A3A39;
+  --slate: #64748D;
+  --rule: #D8D7D3;
+  --cream: #FAF9F5;
+  --cream-deep: #F2F1EC;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  color: var(--graphite);
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  font-size: 9.5pt;
+  line-height: 1.45;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* On screen (the in-app preview) show the invoice as a sheet of paper. */
+@media screen {
+  body { background: #e9e8e4; padding: 24px; }
+  .sheet {
+    width: 8.5in;
+    min-height: 11in;
+    margin: 0 auto;
+    padding: 0.55in 0.65in 0.75in;
+    background: #fff;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+  }
+  .watermark { display: none; }
+}
+
+.label {
+  font-size: 7pt;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--slate);
+}
+
+/* Header ------------------------------------------------------------ */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 6px 26px 6px 8px;
+  background: var(--cream);
+  border-radius: 10px;
+}
+
+.header .logo { height: 0.86in; width: auto; display: block; }
+.header .logo-text {
+  font-family: "Archivo Black", "Arial Black", sans-serif;
+  font-size: 15pt;
+  color: var(--ink);
+  padding-left: 8px;
+}
+
+.header .title { text-align: right; }
+.header .title h1 {
+  margin: 0;
+  font-family: "Archivo Black", "Arial Black", sans-serif;
+  font-weight: 400;
+  font-size: 22pt;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+.header .title .number {
+  margin-top: 6px;
+  font-size: 10pt;
+  font-weight: 600;
+  color: var(--graphite);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Parties and details ----------------------------------------------- */
+
+.parties {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr 1.2fr;
+  gap: 28px;
+  margin-top: 26px;
+}
+
+.party .name {
+  margin-top: 5px;
+  font-size: 10.5pt;
+  font-weight: 700;
+  color: var(--ink);
+}
+.party .lines { margin-top: 2px; }
+.party .client-logo { max-height: 0.4in; max-width: 1.6in; margin-top: 6px; display: block; }
+
+.details dl { margin: 5px 0 0; }
+.details .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2.5px 0;
+}
+.details dt { color: var(--slate); white-space: nowrap; }
+.details dd { margin: 0; font-weight: 500; color: var(--ink); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Amount due callout ------------------------------------------------- */
+
+.due {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 24px;
+  padding: 12px 0 12px 14px;
+  border-left: 3px solid var(--red);
+}
+.due .amount {
+  font-size: 19pt;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.due .when { text-align: right; font-size: 10pt; color: var(--graphite); padding-bottom: 3px; }
+.due .when strong { color: var(--ink); font-weight: 700; }
+
+/* Line items --------------------------------------------------------- */
+
+table.items {
+  width: 100%;
+  margin-top: 22px;
+  border-collapse: collapse;
+}
+table.items thead { display: table-header-group; }
+table.items th {
+  padding: 0 0 7px;
+  border-bottom: 1.5px solid var(--ink);
+  text-align: left;
+  font-size: 7pt;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--slate);
+}
+table.items td {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+table.items tr { break-inside: avoid; page-break-inside: avoid; }
+table.items .num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+table.items th.num { text-align: right; }
+table.items .col-desc { width: 58%; padding-right: 18px; }
+table.items .col-qty { width: 9%; }
+table.items .col-rate { width: 16%; }
+table.items .col-amount { width: 17%; }
+table.items .desc { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+table.items .detail { margin-top: 2px; color: var(--graphite); overflow-wrap: anywhere; white-space: pre-line; }
+table.items td.col-amount { font-weight: 600; color: var(--ink); }
+
+/* Totals ------------------------------------------------------------- */
+
+.totals {
+  width: 44%;
+  margin: 14px 0 0 auto;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.totals .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+  font-variant-numeric: tabular-nums;
+}
+.totals .row span:first-child { color: var(--slate); }
+.totals .row span:last-child { color: var(--ink); font-weight: 500; }
+.totals .row.total {
+  margin-top: 6px;
+  padding-top: 9px;
+  border-top: 1.5px solid var(--ink);
+  font-size: 11.5pt;
+}
+.totals .row.total span:first-child { color: var(--ink); font-weight: 700; }
+.totals .row.total span:last-child { font-weight: 700; }
+
+/* Payment and notes -------------------------------------------------- */
+
+.closing-wrap {
+  margin-top: 30px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.closing {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+}
+.closing.single { grid-template-columns: 1fr; }
+.closing .block {
+  padding: 14px 16px;
+  background: var(--cream);
+  border-radius: 10px;
+}
+.closing .text { margin-top: 5px; white-space: pre-line; overflow-wrap: anywhere; }
+
+.thanks {
+  margin-top: 20px;
+  font-size: 9pt;
+  color: var(--slate);
+}
+
+/* Sample watermark (only when data is marked as a sample) ------------ */
+
+.watermark {
+  position: fixed;
+  top: 42%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: "Archivo Black", "Arial Black", sans-serif;
+  font-size: 110pt;
+  letter-spacing: 0.08em;
+  color: rgba(20, 20, 20, 0.035);
+  transform: rotate(-28deg);
+  pointer-events: none;
+  z-index: 0;
+}
+.sheet { position: relative; z-index: 1; }

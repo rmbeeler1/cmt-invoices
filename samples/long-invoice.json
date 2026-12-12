@@ -1,0 +1,121 @@
+{
+  "sample": true,
+  "number": "INV-2026-002",
+  "invoiceDate": "2026-12-15",
+  "netDays": 30,
+  "from": {
+    "name": "Can't Miss Talent",
+    "lines": [
+      "[Street address]",
+      "[City, State ZIP]",
+      "817-301-2540"
+    ]
+  },
+  "billTo": {
+    "name": "Long Invoice Test & Sons <LLC>",
+    "lines": [
+      "500 Example Avenue",
+      "Fort Worth, TX 76102"
+    ]
+  },
+  "lineItems": [
+    {
+      "description": "Placement fee: Account Executive (item 1)",
+      "quantity": 1,
+      "rateCents": 1850000,
+      "detail": "This is a deliberately long description to check wrapping. It runs on for a while so the row grows to several lines, the way a detailed scope note or a candidate and role reference might on a real invoice, and it should never push the numbers out of their columns."
+    },
+    {
+      "description": "Retained search installment (item 2)",
+      "quantity": 2.5,
+      "rateCents": 333300
+    },
+    {
+      "description": "Candidate assessment package (item 3)",
+      "quantity": 3,
+      "rateCents": 45000
+    },
+    {
+      "description": "Market compensation report (item 4)",
+      "quantity": 1,
+      "rateCents": 125000
+    },
+    {
+      "description": "Interview coordination, hourly (item 5)",
+      "quantity": 12.25,
+      "rateCents": 9550,
+      "detail": "This is a deliberately long description to check wrapping. It runs on for a while so the row grows to several lines, the way a detailed scope note or a candidate and role reference might on a real invoice, and it should never push the numbers out of their columns."
+    },
+    {
+      "description": "Reference checks (item 6)",
+      "quantity": 4,
+      "rateCents": 17500
+    },
+    {
+      "description": "Placement fee: Account Executive (item 7)",
+      "quantity": 1,
+      "rateCents": 1850000
+    },
+    {
+      "description": "AVeryLongUnbrokenReferenceCodeThatHasNoSpacesAnywhere-0123456789-ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789-ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+      "quantity": 2.5,
+      "rateCents": 333300
+    },
+    {
+      "description": "Candidate assessment package (item 9)",
+      "quantity": 3,
+      "rateCents": 45000,
+      "detail": "This is a deliberately long description to check wrapping. It runs on for a while so the row grows to several lines, the way a detailed scope note or a candidate and role reference might on a real invoice, and it should never push the numbers out of their columns."
+    },
+    {
+      "description": "Market compensation report (item 10)",
+      "quantity": 1,
+      "rateCents": 125000
+    },
+    {
+      "description": "Interview coordination, hourly (item 11)",
+      "quantity": 12.25,
+      "rateCents": 9550
+    },
+    {
+      "description": "Reference checks (item 12)",
+      "quantity": 4,
+      "rateCents": 17500
+    },
+    {
+      "description": "Placement fee: Account Executive (item 13)",
+      "quantity": 1,
+      "rateCents": 1850000,
+      "detail": "This is a deliberately long description to check wrapping. It runs on for a while so the row grows to several lines, the way a detailed scope note or a candidate and role reference might on a real invoice, and it should never push the numbers out of their columns."
+    },
+    {
+      "description": "Retained search installment (item 14)",
+      "quantity": 2.5,
+      "rateCents": 333300
+    },
+    {
+      "description": "Candidate assessment package (item 15)",
+      "quantity": 3,
+      "rateCents": 45000
+    },
+    {
+      "description": "Market compensation report (item 16)",
+      "quantity": 1,
+      "rateCents": 125000
+    },
+    {
+      "description": "Interview coordination, hourly (item 17)",
+      "quantity": 12.25,
+      "rateCents": 9550,
+      "detail": "This is a deliberately long description to check wrapping. It runs on for a while so the row grows to several lines, the way a detailed scope note or a candidate and role reference might on a real invoice, and it should never push the numbers out of their columns."
+    },
+    {
+      "description": "Reference checks (item 18)",
+      "quantity": 4,
+      "rateCents": 17500
+    }
+  ],
+  "discountCents": 50000,
+  "taxRateBps": 825,
+  "paymentInstructions": "[Payment instructions go here.]"
+}

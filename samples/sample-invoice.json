@@ -1,0 +1,32 @@
+{
+  "sample": true,
+  "number": "INV-2026-001",
+  "invoiceDate": "2026-12-12",
+  "netDays": 30,
+  "poNumber": "PO-48213",
+  "from": {
+    "name": "Can't Miss Talent",
+    "lines": ["[Street address]", "[City, State ZIP]", "817-301-2540", "anna@cantmisstalent.com"]
+  },
+  "billTo": {
+    "name": "Sample Client Co.",
+    "attention": "Accounts Payable",
+    "lines": ["123 Example Street, Suite 400", "Dallas, TX 75201", "ap@sampleclient.example"]
+  },
+  "lineItems": [
+    {
+      "description": "Placement fee: Regional Sales Director",
+      "detail": "Candidate start date January 4, 2027. Fee per search agreement.",
+      "quantity": 1,
+      "rateCents": 2400000
+    },
+    {
+      "description": "Retained search: Enterprise Account Executive",
+      "detail": "Installment 2 of 3.",
+      "quantity": 1,
+      "rateCents": 750000
+    }
+  ],
+  "paymentInstructions": "[Payment instructions go here: who to make checks payable to, mailing address, or ACH details.]\nPlease include the invoice number with your payment.",
+  "notes": "Questions about this invoice? Call 817-301-2540."
+}
